@@ -1,54 +1,29 @@
-use futures_util::StreamExt;
-use std::sync::{Arc, Mutex};
-use tokio::sync::mpsc;
-use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
+pub mod api;
+pub mod error;
+pub mod stream;
+
+pub use error::BinanceError;
 
 use crate::book::OrderBook;
-use crate::model::{DepthSnapshot, DepthUpdate};
+use crate::model::DepthUpdate;
+use std::sync::{Arc, Mutex};
+use tokio::sync::mpsc;
 
-async fn get_snapshot(symbol: &str) -> Result<DepthSnapshot, reqwest::Error> {
-    let url = format!(
-        "https://api.binance.com/api/v3/depth?symbol={}&limit=5000",
-        symbol.to_uppercase()
-    );
+use self::{api::get_snapshot, stream::handle_messages};
 
-    reqwest::get(&url).await?.json::<DepthSnapshot>().await
-}
-
-pub async fn connect_to_binance(symbol: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let symbol_lower = symbol.to_lowercase();
+pub async fn connect(symbol: &str) -> Result<(), BinanceError> {
     let order_book = Arc::new(Mutex::new(None::<OrderBook>));
-
     let (tx, mut rx) = mpsc::channel::<DepthUpdate>(100_000);
 
+    let symbol_lower = symbol.to_lowercase();
     tokio::spawn(async move {
-        let url = format!("wss://stream.binance.com:9443/ws/{}@depth", symbol_lower);
-        let (ws_stream, _) = connect_async(&url).await.expect("Failed to connect");
-        let (_, read) = ws_stream.split();
-
-        read.for_each_concurrent(None, |message| {
-            let tx = tx.clone();
-            async move {
-                if let Ok(Message::Text(text)) = message {
-                    if let Ok(update) = serde_json::from_str::<DepthUpdate>(&text) {
-                        if tx.send(update).await.is_err() {
-                            eprintln!("Receiver dropper, stopping...");
-                            return;
-                        }
-                    }
-                }
-            }
-        })
-        .await;
+        handle_messages(&symbol_lower, tx).await;
     });
 
     println!("Starting to buffer WebSocket events...");
     let mut buffer: Vec<DepthUpdate> = Vec::new();
-    if let Some(first_message) = rx.recv().await {
-        buffer.push(first_message);
-    } else {
-        panic!("Channel closed before receiving any messages.");
-    }
+    let first_message = rx.recv().await.ok_or(BinanceError::ChannelClosed)?;
+    buffer.push(first_message);
 
     'snapshot_loop: loop {
         let snapshot = get_snapshot(symbol).await?;

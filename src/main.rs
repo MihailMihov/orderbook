@@ -1,12 +1,11 @@
-use std::error::Error;
-
-use orderbook::binance::connect_to_binance;
+use orderbook::binance;
+use orderbook::error::AppError;
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn Error>> {
+async fn main() -> Result<(), AppError> {
     let symbol = "btcusdt";
 
-    connect_to_binance(symbol).await?;
+    binance::connect(symbol).await?;
 
     Ok(())
 }
