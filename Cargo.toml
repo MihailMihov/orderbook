@@ -21,6 +21,12 @@ url = "2.5.4"
 [dev-dependencies]
 criterion = "0.6.0"
 
+[profile.perf]
+inherits = "release"
+incremental = true
+lto = "fat"
+debug = true
+
 [[bench]]
 name = "orderbook_bench"
 harness = false
