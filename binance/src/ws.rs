@@ -1,12 +1,12 @@
 use crate::error::{Error, Result};
 
-use base::model::DepthUpdate;
+use types::binance::BinanceDepthUpdate;
 
 use futures_util::{Stream, StreamExt};
 use tokio_tungstenite::connect_async;
 use tokio_tungstenite::tungstenite::Message;
 
-pub async fn depth_ws(symbol: String) -> Result<impl Stream<Item = Result<DepthUpdate>>> {
+pub async fn depth_ws(symbol: String) -> Result<impl Stream<Item = Result<BinanceDepthUpdate>>> {
     tracing::info!("Creating WebSocket connection.");
     let url = format!(
         "wss://stream.binance.com:9443/ws/{}@depth",
@@ -22,7 +22,7 @@ pub async fn depth_ws(symbol: String) -> Result<impl Stream<Item = Result<DepthU
                 _ => None,
             }
         })
-        .map(|txt| serde_json::from_str::<DepthUpdate>(&txt).map_err(Error::from));
+        .map(|txt| serde_json::from_str::<BinanceDepthUpdate>(&txt).map_err(Error::from));
 
     Ok(parsed)
 }

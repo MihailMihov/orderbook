@@ -1,11 +1,9 @@
-use rust_decimal::Decimal;
 use serde::Deserialize;
 
-#[derive(Deserialize, Debug, Clone)]
-pub struct Order(pub Decimal, pub Decimal);
+use crate::Order;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct DepthSnapshot {
+pub struct BinanceDepthSnapshot {
     #[serde(rename = "lastUpdateId")]
     pub last_update_id: u64,
     pub bids: Vec<Order>,
@@ -13,7 +11,7 @@ pub struct DepthSnapshot {
 }
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct DepthUpdate {
+pub struct BinanceDepthUpdate {
     #[serde(rename = "U")]
     pub first_update_id: u64,
     #[serde(rename = "u")]

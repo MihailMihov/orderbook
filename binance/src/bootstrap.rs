@@ -3,17 +3,19 @@ use crate::error::Error;
 use crate::error::Result;
 use crate::ws::depth_ws;
 
+use types::binance::BinanceDepthSnapshot;
+use types::binance::BinanceDepthUpdate;
+
 use std::collections::VecDeque;
 
 use futures_util::Stream;
 use futures_util::StreamExt;
 use tokio::sync::mpsc;
 
-use base::model::DepthSnapshot;
-use base::model::DepthUpdate;
-
-pub async fn bootstrap(symbol: String) -> Result<(DepthSnapshot, mpsc::Receiver<DepthUpdate>)> {
-    tracing::debug!("Creating WebSocket and waiting for first DepthUpdate.");
+pub async fn bootstrap(
+    symbol: String,
+) -> Result<(BinanceDepthSnapshot, mpsc::Receiver<BinanceDepthUpdate>)> {
+    tracing::debug!("Creating WebSocket and waiting for first BinanceDepthUpdate.");
     let mut ws = Box::pin(depth_ws(symbol.clone()).await?);
     let mut buf = VecDeque::new();
 
@@ -23,7 +25,7 @@ pub async fn bootstrap(symbol: String) -> Result<(DepthSnapshot, mpsc::Receiver<
 
     tracing::info!(
         buffer_first_update_id = buffer_first_update_id,
-        "Received first DepthUpdate."
+        "Received first BinanceDepthUpdate."
     );
 
     loop {
@@ -31,7 +33,7 @@ pub async fn bootstrap(symbol: String) -> Result<(DepthSnapshot, mpsc::Receiver<
             maybe_update = ws.next() => {
                 let update = maybe_update.transpose()?.ok_or(Error::WsStreamEnded)?;
                 buf.push_back(update);
-                tracing::debug!(buffered_events = buf.len(), "Buffered a DepthUpdate.");
+                tracing::debug!(buffered_events = buf.len(), "Buffered a BinanceDepthUpdate.");
             },
             Ok(snapshot) = fetch_snapshot(&symbol), if !buf.is_empty() => {
                 tracing::debug!(snapshot_last_update_id = snapshot.last_update_id, "Fetched a snapshot.");
@@ -39,7 +41,7 @@ pub async fn bootstrap(symbol: String) -> Result<(DepthSnapshot, mpsc::Receiver<
                 let buffer_first_update_id = buf.front().unwrap().first_update_id;
 
                 if snapshot.last_update_id >= buffer_first_update_id {
-                    tracing::info!("Got usable DepthSnapshot. Dropping included DepthUpdate's.");
+                    tracing::info!("Got usable BinanceDepthSnapshot. Dropping included BinanceDepthUpdate's.");
                     while buf.front().map_or(false, |e| e.last_update_id <= snapshot.last_update_id) {
                         buf.pop_front();
                     }
@@ -65,9 +67,9 @@ pub async fn bootstrap(symbol: String) -> Result<(DepthSnapshot, mpsc::Receiver<
     }
 }
 
-async fn forward<S>(mut stream: S, tx: mpsc::Sender<DepthUpdate>)
+async fn forward<S>(mut stream: S, tx: mpsc::Sender<BinanceDepthUpdate>)
 where
-    S: Stream<Item = Result<DepthUpdate>> + Unpin,
+    S: Stream<Item = Result<BinanceDepthUpdate>> + Unpin,
 {
     while let Some(item_result) = stream.next().await {
         if let Ok(item) = item_result {

@@ -4,15 +4,15 @@ pub mod error;
 pub mod stream;
 pub mod ws;
 
-use base::model::{DepthSnapshot, DepthUpdate};
 use error::Result;
 use futures_util::Stream;
 use stream::DepthStream;
+use types::binance::{BinanceDepthSnapshot, BinanceDepthUpdate};
 
 #[derive(Debug)]
 pub enum DepthMessage {
-    Reset(DepthSnapshot),
-    Delta(DepthUpdate),
+    Reset(BinanceDepthSnapshot),
+    Delta(BinanceDepthUpdate),
 }
 
 #[tracing::instrument(skip_all, fields(symbol = %symbol))]

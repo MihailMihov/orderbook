@@ -67,6 +67,7 @@ dependencies = [
  "tokio-macros",
  "tracing",
  "tracing-subscriber",
+ "types",
 ]
 
 [[package]]
@@ -112,6 +113,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "types",
 ]
 
 [[package]]
@@ -136,6 +138,7 @@ dependencies = [
  "tokio-tungstenite",
  "tracing",
  "tracing-subscriber",
+ "types",
 ]
 
 [[package]]
@@ -2134,6 +2137,16 @@ name = "typenum"
 version = "1.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1dccffe3ce07af9386bfd29e80c0ab1a8205a2fc34e4bcd40364df902cfa8f3f"
+
+[[package]]
+name = "types"
+version = "0.1.0"
+dependencies = [
+ "rust_decimal",
+ "rust_decimal_macros",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "unicode-ident"

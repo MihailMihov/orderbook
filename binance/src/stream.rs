@@ -2,7 +2,7 @@ use crate::DepthMessage;
 use crate::bootstrap::bootstrap;
 use crate::error::Result;
 
-use base::model::{DepthSnapshot, DepthUpdate};
+use types::binance::{BinanceDepthSnapshot, BinanceDepthUpdate};
 
 use futures_util::{FutureExt, Stream};
 use std::pin::Pin;
@@ -10,7 +10,11 @@ use std::task::{Context, Poll};
 use tokio::sync::mpsc;
 
 type BootstrapFuture = Pin<
-    Box<dyn Future<Output = Result<(DepthSnapshot, mpsc::Receiver<DepthUpdate>)>> + Send + 'static>,
+    Box<
+        dyn Future<Output = Result<(BinanceDepthSnapshot, mpsc::Receiver<BinanceDepthUpdate>)>>
+            + Send
+            + 'static,
+    >,
 >;
 
 fn make_bootstrap_future(symbol: String) -> BootstrapFuture {
@@ -22,7 +26,7 @@ enum Phase {
         fut: BootstrapFuture,
     },
     Streaming {
-        rx: mpsc::Receiver<DepthUpdate>,
+        rx: mpsc::Receiver<BinanceDepthUpdate>,
         last_update_id: u64,
     },
 }

@@ -1,12 +1,15 @@
 use base::book::OrderBook;
-use binance::{self, DepthMessage};
+use binance::DepthMessage;
 
 use anyhow::Result;
 use futures_util::StreamExt;
+use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    tracing_subscriber::fmt().init();
+    tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::from_default_env())
+        .init();
 
     let symbol = "BTCUSDT";
     let mut stream = binance::depth_stream(symbol).await?;
@@ -15,11 +18,11 @@ async fn main() -> Result<()> {
     while let Some(msg) = stream.next().await.transpose()? {
         match msg {
             DepthMessage::Reset(depth_snapshot) => {
-                book = Some(OrderBook::from_snapshot(&depth_snapshot));
+                book = Some(OrderBook::from_snapshot(depth_snapshot.into()));
             }
             DepthMessage::Delta(depth_update) => {
                 if let Some(b) = &mut book {
-                    b.apply_update(&depth_update);
+                    b.apply_update(depth_update.into());
                 }
             }
         }
