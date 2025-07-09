@@ -1,12 +1,12 @@
 use crate::{
-    Order,
+    Level,
     binance::{BinanceDepthSnapshot, BinanceDepthUpdate},
 };
 
 #[derive(Debug, Clone)]
 pub struct DepthSnapshot {
-    pub bids: Vec<Order>,
-    pub asks: Vec<Order>,
+    pub bids: Vec<Level>,
+    pub asks: Vec<Level>,
 }
 
 impl From<BinanceDepthSnapshot> for DepthSnapshot {
@@ -20,8 +20,8 @@ impl From<BinanceDepthSnapshot> for DepthSnapshot {
 
 #[derive(Debug, Clone)]
 pub struct DepthUpdate {
-    pub bids: Vec<Order>,
-    pub asks: Vec<Order>,
+    pub bids: Vec<Level>,
+    pub asks: Vec<Level>,
 }
 
 impl From<BinanceDepthUpdate> for DepthUpdate {

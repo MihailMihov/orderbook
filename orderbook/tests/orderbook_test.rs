@@ -1,46 +1,58 @@
-use orderbook::book::OrderBook;
+use orderbook::btree::BTreeBook;
 use rust_decimal_macros::dec;
-use types::{Order, book::DepthUpdate};
+use types::{Level, Price, book::DepthUpdate};
 
 #[test]
 fn test_best_bid_and_ask() {
-    let mut order_book = OrderBook::default();
+    let mut order_book = BTreeBook::new();
     let update = DepthUpdate {
         bids: vec![
-            Order(dec!(99_990.0), dec!(1.0)),
-            Order(dec!(100_000.0), dec!(3.14)),
+            Level {
+                price: dec!(99_990.0),
+                quantity: dec!(1.0),
+            },
+            Level {
+                price: dec!(100_000.0),
+                quantity: dec!(3.14),
+            },
         ],
         asks: vec![
-            Order(dec!(100_020.0), dec!(15.0)),
-            Order(dec!(100_010.0), dec!(5.0)),
+            Level {
+                price: dec!(100_020.0),
+                quantity: dec!(15.0),
+            },
+            Level {
+                price: dec!(100_010.0),
+                quantity: dec!(5.0),
+            },
         ],
     };
-    order_book.apply_update(update);
+    order_book.apply_update(update.clone());
 
-    assert_eq!(
-        order_book.best_bid().unwrap(),
-        (&dec!(100_000.0), &dec!(3.14))
-    );
-    assert_eq!(
-        order_book.best_ask().unwrap(),
-        (&dec!(100_010.0), &dec!(5.0))
-    );
+    assert_eq!(order_book.best_bid().unwrap(), &update.bids[1]);
+    assert_eq!(order_book.best_ask().unwrap(), &update.asks[1]);
 }
 
 #[test]
 fn test_remove_level() {
-    let mut order_book = OrderBook::default();
+    let mut order_book = BTreeBook::new();
     let initial_update = DepthUpdate {
-        bids: vec![Order(dec!(100_000.0), dec!(5.2))],
+        bids: vec![Level {
+            price: dec!(100_000.0),
+            quantity: dec!(5.2),
+        }],
         asks: vec![],
     };
     order_book.apply_update(initial_update);
 
     let remove_update = DepthUpdate {
-        bids: vec![Order(dec!(100_000.0), dec!(0.0))],
+        bids: vec![Level {
+            price: dec!(100_000.0),
+            quantity: dec!(0.0),
+        }],
         asks: vec![],
     };
     order_book.apply_update(remove_update);
 
-    assert!(order_book.bids.get(&dec!(100_000.0)).is_none());
+    assert!(order_book.get_bid_level(&dec!(100_000.0)).is_none());
 }

@@ -1,57 +1,116 @@
-use rust_decimal::Decimal;
-use std::collections::BTreeMap;
+use std::marker::PhantomData;
+
 use types::{
-    Order,
+    Level, Price,
     book::{DepthSnapshot, DepthUpdate},
 };
 
-pub trait OrderBookSide: Sized {
+pub trait OrderBookSide {
     fn new() -> Self;
-    fn from_orders(orders: &[Order]) -> Self;
-    fn update_level(&mut self, order: &Order) -> Self;
-    fn best(&self) -> Option<Order>;
+    fn from_levels(levels: Vec<Level>) -> Self;
+    fn update_level(&mut self, level: Level);
+    fn get_level(&self, price: &Price) -> Option<&Level>;
+    fn best(&self) -> Option<&Level>;
     fn len(&self) -> usize;
 }
 
-#[derive(Default, Debug)]
-pub struct OrderBook {
-    pub bids: BTreeMap<Decimal, Decimal>,
-    pub asks: BTreeMap<Decimal, Decimal>,
+pub trait LevelStorage: Sized {
+    fn new() -> Self;
+    fn from_levels(levels: Vec<Level>) -> Self;
+    fn update_level(&mut self, level: Level);
+    fn get_level(&self, price: &Price) -> Option<&Level>;
+    fn len(&self) -> usize;
 }
 
-fn update_level(levels: &mut BTreeMap<Decimal, Decimal>, order: &Order) {
-    let price = order.0;
-    let quantity = order.1;
+pub trait Side<S: LevelStorage> {
+    fn best(storage: &S) -> Option<&Level>;
+}
 
-    if quantity.is_zero() {
-        levels.remove(&price);
-    } else {
-        levels.insert(price, quantity);
+#[derive(Debug)]
+pub struct GenericSide<Storage, SideLogic> {
+    storage: Storage,
+    _side: PhantomData<SideLogic>,
+}
+
+impl<Storage, SideLogic> OrderBookSide for GenericSide<Storage, SideLogic>
+where
+    Storage: LevelStorage,
+    SideLogic: Side<Storage>,
+{
+    fn new() -> Self {
+        Self {
+            storage: Storage::new(),
+            _side: PhantomData,
+        }
+    }
+
+    fn from_levels(levels: Vec<Level>) -> Self {
+        Self {
+            storage: Storage::from_levels(levels),
+            _side: PhantomData,
+        }
+    }
+
+    fn update_level(&mut self, level: Level) {
+        self.storage.update_level(level);
+    }
+
+    fn get_level(&self, price: &Price) -> Option<&Level> {
+        self.storage.get_level(price)
+    }
+
+    fn best(&self) -> Option<&Level> {
+        SideLogic::best(&self.storage)
+    }
+
+    fn len(&self) -> usize {
+        self.storage.len()
     }
 }
 
-impl OrderBook {
+#[derive(Debug)]
+pub struct OrderBook<B: OrderBookSide, A: OrderBookSide> {
+    pub bids: B,
+    pub asks: A,
+}
+
+impl<B: OrderBookSide, A: OrderBookSide> OrderBook<B, A> {
+    pub fn new() -> Self {
+        Self {
+            bids: B::new(),
+            asks: A::new(),
+        }
+    }
+
     pub fn from_snapshot(snapshot: DepthSnapshot) -> Self {
         OrderBook {
-            bids: snapshot.bids.iter().map(|o| (o.0, o.1)).collect(),
-            asks: snapshot.asks.iter().map(|o| (o.0, o.1)).collect(),
+            bids: B::from_levels(snapshot.bids),
+            asks: A::from_levels(snapshot.asks),
         }
     }
 
     pub fn apply_update(&mut self, update: DepthUpdate) {
-        for bid in &update.bids {
-            update_level(&mut self.bids, &bid);
+        for bid in update.bids {
+            self.bids.update_level(bid);
         }
-        for ask in &update.asks {
-            update_level(&mut self.asks, &ask);
+        for ask in update.asks {
+            self.asks.update_level(ask);
         }
     }
 
-    pub fn best_bid(&self) -> Option<(&Decimal, &Decimal)> {
-        self.bids.iter().next_back()
+    pub fn get_bid_level(&self, price: &Price) -> Option<&Level> {
+        self.bids.get_level(price)
     }
 
-    pub fn best_ask(&self) -> Option<(&Decimal, &Decimal)> {
-        self.asks.iter().next()
+    pub fn best_bid(&self) -> Option<&Level> {
+        self.bids.best()
+    }
+
+    pub fn get_ask_level(&self, price: &Price) -> Option<&Level> {
+        self.asks.get_level(price)
+    }
+
+    pub fn best_ask(&self) -> Option<&Level> {
+        self.asks.best()
     }
 }

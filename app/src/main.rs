@@ -1,8 +1,8 @@
 use binance::DepthMessage;
-use orderbook::book::OrderBook;
 
 use anyhow::Result;
 use futures_util::StreamExt;
+use orderbook::btree::BTreeBook;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -18,7 +18,7 @@ async fn main() -> Result<()> {
     while let Some(msg) = stream.next().await.transpose()? {
         match msg {
             DepthMessage::Reset(depth_snapshot) => {
-                book = Some(OrderBook::from_snapshot(depth_snapshot.into()));
+                book = Some(BTreeBook::from_snapshot(depth_snapshot.into()));
             }
             DepthMessage::Delta(depth_update) => {
                 if let Some(b) = &mut book {
