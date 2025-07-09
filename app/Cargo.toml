@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-base = { path = "../base" }
+orderbook = { path = "../orderbook" }
 types = { path = "../types" }
 binance = { path = "../binance" }
 anyhow = "1.0.98"

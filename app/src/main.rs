@@ -1,5 +1,5 @@
-use base::book::OrderBook;
 use binance::DepthMessage;
+use orderbook::book::OrderBook;
 
 use anyhow::Result;
 use futures_util::StreamExt;

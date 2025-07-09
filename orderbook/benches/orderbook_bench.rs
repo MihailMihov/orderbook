@@ -2,7 +2,7 @@ use std::hint::black_box;
 
 use criterion::{Criterion, criterion_group, criterion_main};
 
-use base::book::OrderBook;
+use orderbook::book::OrderBook;
 use types::{Order, book::DepthUpdate};
 
 use rust_decimal_macros::dec;

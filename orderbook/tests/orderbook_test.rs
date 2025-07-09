@@ -1,4 +1,4 @@
-use base::book::OrderBook;
+use orderbook::book::OrderBook;
 use rust_decimal_macros::dec;
 use types::{Order, book::DepthUpdate};
 
