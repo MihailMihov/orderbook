@@ -1,5 +1,5 @@
-use orderbook::book::OrderBook;
-use orderbook::model::{DepthUpdate, Order};
+use base::book::OrderBook;
+use base::model::{DepthUpdate, Order};
 use rust_decimal_macros::dec;
 
 #[test]

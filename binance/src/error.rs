@@ -1,11 +1,13 @@
 use thiserror::Error;
 
-#[derive(Debug, Error)]
-pub enum BinanceError {
+#[derive(Error, Debug)]
+pub enum Error {
     #[error("HTTP request error: {0}")]
     Reqwest(#[from] reqwest::Error),
     #[error("WebSocket connection error: {0}")]
-    Tungstenite(#[from] tokio_tungstenite::tungstenite::Error),
+    WsError(#[from] tokio_tungstenite::tungstenite::Error),
+    #[error("WebSocket stream ended.")]
+    WsStreamEnded,
     #[error("JSON deserialization error: {0}")]
     SerdeJson(#[from] serde_json::Error),
     #[error("Synchronization error: Snapshot is older than the first received event.")]
@@ -17,3 +19,5 @@ pub enum BinanceError {
     #[error("The message channel was unexpectedly closed.")]
     ChannelClosed,
 }
+
+pub type Result<T, E = Error> = std::result::Result<T, E>;
