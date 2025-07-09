@@ -1,6 +1,6 @@
 use orderbook::btree::BTreeBook;
 use rust_decimal_macros::dec;
-use types::{Level, Price, book::DepthUpdate};
+use types::{Level, book::DepthUpdate};
 
 #[test]
 fn test_best_bid_and_ask() {
