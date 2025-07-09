@@ -7,8 +7,7 @@ pub use error::BinanceError;
 use crate::book::OrderBook;
 use crate::model::DepthUpdate;
 
-use std::sync::{Arc, Mutex};
-use tokio::sync::mpsc;
+use tokio::sync::mpsc::{self, Receiver};
 use tracing::{error, info, instrument, warn};
 
 use self::{api::get_snapshot, stream::handle_messages};
@@ -19,7 +18,6 @@ use self::{api::get_snapshot, stream::handle_messages};
     fields(symbol = %symbol)
 )]
 pub async fn connect(symbol: &str) -> Result<(), BinanceError> {
-    let order_book = Arc::new(Mutex::new(None::<OrderBook>));
     let (tx, mut rx) = mpsc::channel::<DepthUpdate>(100_000);
 
     let symbol_lower = symbol.to_lowercase();
@@ -27,6 +25,38 @@ pub async fn connect(symbol: &str) -> Result<(), BinanceError> {
         handle_messages(&symbol_lower, tx).await;
     });
 
+    let mut order_book = initialize_order_book(symbol, &mut rx).await?;
+
+    info!("Order book synced. Processing live events...");
+    while let Some(update) = rx.recv().await {
+        if order_book.last_update_id + 1 < update.first_update_id {
+            error!(
+                book_last_update_id = order_book.last_update_id,
+                update_first_update_id = update.first_update_id,
+                "Gap detected in OrderUpdate stream!"
+            );
+        }
+
+        if update.last_update_id <= order_book.last_update_id {
+            continue;
+        }
+
+        order_book.apply_update(&update);
+
+        if let (Some(best_bid), Some(best_ask)) =
+            (order_book.bids.iter().next_back(), order_book.asks.iter().next())
+        {
+            info!(
+                "Best Bid: {} @ {}, Best Ask: {} @ {}",
+                best_bid.1, best_bid.0, best_ask.1, best_ask.0
+            );
+        }
+    }
+
+    Ok(())
+}
+
+async fn initialize_order_book(symbol: &str, rx: &mut Receiver<DepthUpdate>) -> Result<OrderBook, BinanceError> {
     info!("Buffering OrderUpdates to prepare for sync...");
     let mut buffer: Vec<DepthUpdate> = Vec::new();
     let first_message = rx.recv().await.ok_or(BinanceError::ChannelClosed)?;
@@ -45,11 +75,13 @@ pub async fn connect(symbol: &str) -> Result<(), BinanceError> {
         }
 
         while let Some(msg) = rx.recv().await {
-            if snapshot.last_update_id < msg.last_update_id {
-                buffer.push(msg);
+            let msg_last_update_id = msg.last_update_id;
+
+            buffer.push(msg);
+
+            if snapshot.last_update_id < msg_last_update_id {
                 break;
             }
-            buffer.push(msg);
         }
 
         let first_applicable_index = buffer.iter().position(|update| {
@@ -59,20 +91,24 @@ pub async fn connect(symbol: &str) -> Result<(), BinanceError> {
 
         if let Some(index) = first_applicable_index {
             info!(
-                first_applicable_index = first_applicable_index,
-                "Found OrderUpdate with U in [U; u] of last snapshot."
+                U = buffer[index].first_update_id,
+                uprim = snapshot.last_update_id,
+                u = buffer[index].last_update_id,
+                "Found snapshot with u' in [U; u] of first message"
             );
 
             info!("Creating OrderBook...");
             let mut book = OrderBook::from_snapshot(&snapshot);
 
-            info!("Applying updates after first applicable update");
+            info!(
+                index = index,
+                "Applying updates after first applicable update"
+            );
             for update in &buffer[index..] {
                 book.apply_update(update);
             }
 
-            *order_book.lock().unwrap() = Some(book);
-            break 'snapshot_loop;
+            return Ok(book);
         } else {
             warn!("Could not find a connecting event in the buffer. Restarting sync process...");
             buffer.clear();
@@ -81,35 +117,4 @@ pub async fn connect(symbol: &str) -> Result<(), BinanceError> {
             }
         }
     }
-
-    info!("Order book synced. Processing live events...");
-    while let Some(update) = rx.recv().await {
-        let mut locked_book_opt = order_book.lock().unwrap();
-        if let Some(book) = locked_book_opt.as_mut() {
-            if update.first_update_id > book.last_update_id + 1 {
-                error!(
-                    update_first_update_id = update.first_update_id,
-                    book_last_update_id = book.last_update_id,
-                    "Gap detected in OrderUpdate stream!"
-                );
-            }
-
-            if update.last_update_id <= book.last_update_id {
-                continue;
-            }
-
-            book.apply_update(&update);
-
-            if let (Some(best_bid), Some(best_ask)) =
-                (book.bids.iter().next_back(), book.asks.iter().next())
-            {
-                info!(
-                    "Best Bid: {} @ {}, Best Ask: {} @ {}",
-                    best_bid.1, best_bid.0, best_ask.1, best_ask.0
-                );
-            }
-        }
-    }
-
-    Ok(())
 }
