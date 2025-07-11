@@ -9,7 +9,7 @@ use tokio_tungstenite::tungstenite::Message;
 pub async fn depth_ws(symbol: String) -> Result<impl Stream<Item = Result<BinanceDepthUpdate>>> {
     tracing::info!("Creating WebSocket connection.");
     let url = format!(
-        "wss://stream.binance.com:9443/ws/{}@depth",
+        "wss://stream.binance.com:9443/ws/{}@depth@100ms",
         symbol.to_lowercase()
     );
     let (ws, _) = connect_async(&url).await?;

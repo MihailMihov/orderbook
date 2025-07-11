@@ -28,6 +28,7 @@ pub async fn bootstrap(
         "Received first BinanceDepthUpdate."
     );
 
+    let mut snapshot_fut = Box::pin(fetch_snapshot(&symbol));
     loop {
         tokio::select! {
             maybe_update = ws.next() => {
@@ -35,33 +36,42 @@ pub async fn bootstrap(
                 buf.push_back(update);
                 tracing::debug!(buffered_events = buf.len(), "Buffered a BinanceDepthUpdate.");
             },
-            Ok(snapshot) = fetch_snapshot(&symbol), if !buf.is_empty() => {
-                tracing::debug!(snapshot_last_update_id = snapshot.last_update_id, "Fetched a snapshot.");
+            snapshot_result = &mut snapshot_fut, if !buf.is_empty() => {
+                match snapshot_result {
+                    Ok(snapshot) => {
+                        tracing::debug!(snapshot_last_update_id = snapshot.last_update_id, "Fetched a snapshot.");
 
-                let buffer_first_update_id = buf.front().unwrap().first_update_id;
+                        let buffer_first_update_id = buf.front().unwrap().first_update_id;
 
-                if snapshot.last_update_id >= buffer_first_update_id {
-                    tracing::info!("Got usable BinanceDepthSnapshot. Dropping included BinanceDepthUpdate's.");
-                    while buf.front().map_or(false, |e| e.last_update_id <= snapshot.last_update_id) {
-                        buf.pop_front();
+                        if snapshot.last_update_id >= buffer_first_update_id {
+                            tracing::info!("Got usable BinanceDepthSnapshot. Dropping included BinanceDepthUpdate's.");
+                            while buf.front().map_or(false, |e| e.last_update_id <= snapshot.last_update_id) {
+                                buf.pop_front();
+                            }
+
+                            let (tx, rx) = mpsc::channel(1024);
+                            tracing::debug!("Draining {} updates and forwarding live events.", buf.len());
+                            for e in buf.drain(..) {
+                                tx.send(e).await.ok();
+                            }
+
+                            tokio::spawn(forward(ws, tx));
+                            return Ok((snapshot, rx));
+
+                        } else {
+                            tracing::debug!(
+                                snapshot_last_update_id = snapshot.last_update_id,
+                                buffer_first_update_id = buffer_first_update_id,
+                                "Snapshot is too old. Discarding."
+                            );
+                        }
+                    },
+                    Err(e) => {
+                        tracing::warn!(error = ?e, "Snapshot request failed, retrying");
                     }
-
-                    let (tx, rx) = mpsc::channel(1024);
-                    tracing::debug!("Draining {} updates and forwarding live events.", buf.len());
-                    for e in buf.drain(..) {
-                        tx.send(e).await.ok();
-                    }
-
-                    tokio::spawn(forward(ws, tx));
-                    return Ok((snapshot, rx));
-
-                } else {
-                    tracing::debug!(
-                        snapshot_last_update_id = snapshot.last_update_id,
-                        buffer_first_update_id = buffer_first_update_id,
-                        "Snapshot is too old. Discarding."
-                    );
                 }
+
+                snapshot_fut = Box::pin(fetch_snapshot(&symbol));
             }
         }
     }
