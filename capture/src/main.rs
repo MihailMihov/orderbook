@@ -1,8 +1,8 @@
-use binance::DepthMessage;
 use anyhow::Result;
 use futures_util::StreamExt;
+use types::binance::BinanceDepthMessage;
 use std::fs::File;
-use std::io::BufWriter;
+use std::io::{BufWriter, Write};
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
@@ -13,31 +13,36 @@ async fn main() -> Result<()> {
         .init();
 
     let symbol = "BTCUSDT";
-    let output_file = "capture.bin";
+    let output_file = "capture.json";
     
     let file = File::create(output_file)?;
     let mut writer = BufWriter::new(file);
-
-    let config = bincode::config::standard();
 
     info!("Connecting to {} depth stream...", symbol);
     let mut stream = binance::depth_stream(symbol).await?;
     info!("Connection successful. Capturing data to {}...", output_file);
     info!("Press Ctrl+C to stop.");
 
-    if let Some(Ok(DepthMessage::Reset(snapshot))) = stream.next().await {
-        let msg = DepthMessage::Reset(snapshot);
-        bincode::serde::encode_into_std_write(&msg, &mut writer, config)?;
+    if let Some(Ok(BinanceDepthMessage::Reset(snapshot))) = stream.next().await {
+        let msg = BinanceDepthMessage::Reset(snapshot);
+        serde_json::to_writer(&mut writer, &msg)?;
     } else {
         anyhow::bail!("Failed to get initial snapshot from stream.");
     }
     
-    while let Some(msg_result) = stream.next().await {
-        let msg = msg_result?;
-        if let DepthMessage::Delta(_) = &msg {
-            bincode::serde::encode_into_std_write(&msg, &mut writer, config)?;
+    for _ in 0..10 {
+        if let Some(msg_result) = stream.next().await {
+            let msg = msg_result?;
+            if let BinanceDepthMessage::Delta(_) = &msg {
+                serde_json::to_writer(&mut writer, &msg)?;
+            }
+        } else {
+            anyhow::bail!("Failed to get update from stream.");
         }
     }
+
+    writer.flush()?;
+    info!("Flushed BufWriter.");
 
     Ok(())
 }

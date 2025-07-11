@@ -21,3 +21,9 @@ pub struct BinanceDepthUpdate {
     #[serde(rename = "a")]
     pub asks: Vec<Level>,
 }
+
+#[derive(Serialize, Deserialize, Debug)]
+pub enum BinanceDepthMessage {
+    Reset(BinanceDepthSnapshot),
+    Delta(BinanceDepthUpdate),
+}

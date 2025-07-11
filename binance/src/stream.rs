@@ -1,8 +1,7 @@
-use crate::DepthMessage;
 use crate::bootstrap::bootstrap;
 use crate::error::Result;
 
-use types::binance::{BinanceDepthSnapshot, BinanceDepthUpdate};
+use types::binance::{BinanceDepthSnapshot, BinanceDepthUpdate, BinanceDepthMessage};
 
 use futures_util::{FutureExt, Stream};
 use std::pin::Pin;
@@ -47,10 +46,10 @@ impl DepthStream {
 }
 
 impl Stream for DepthStream {
-    type Item = Result<DepthMessage>;
+    type Item = Result<BinanceDepthMessage>;
 
     #[tracing::instrument(skip_all, fields(symbol = %self.symbol))]
-    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<DepthMessage>>> {
+    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<BinanceDepthMessage>>> {
         let this = self.get_mut();
 
         match &mut this.phase {
@@ -70,7 +69,7 @@ impl Stream for DepthStream {
                     "Binance stream initialized with snapshot."
                 );
 
-                Poll::Ready(Some(Ok(DepthMessage::Reset(snapshot))))
+                Poll::Ready(Some(Ok(BinanceDepthMessage::Reset(snapshot))))
             }
 
             Phase::Streaming { rx, last_update_id } => {
@@ -95,7 +94,7 @@ impl Stream for DepthStream {
                             "Binance stream received DepthUpdate."
                         );
                         *last_update_id = depth_update.last_update_id;
-                        Poll::Ready(Some(Ok(DepthMessage::Delta(depth_update))))
+                        Poll::Ready(Some(Ok(BinanceDepthMessage::Delta(depth_update))))
                     }
                     None => {
                         tracing::warn!(
