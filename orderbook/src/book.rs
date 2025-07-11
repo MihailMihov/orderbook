@@ -12,7 +12,7 @@ pub trait OrderBookSide: Sized {
     fn len(&self) -> usize;
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct OrderBook<Bids: OrderBookSide, Asks: OrderBookSide> {
     pub bids: Bids,
     pub asks: Asks,

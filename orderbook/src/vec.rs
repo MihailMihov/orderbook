@@ -2,7 +2,9 @@ use crate::book::{OrderBook, OrderBookSide};
 use std::{borrow::Borrow, cmp::Ordering};
 use types::{Level, Price};
 
+#[derive(Debug, Clone)]
 pub struct BidLevel(pub Level);
+
 impl From<Level> for BidLevel {
     fn from(level: Level) -> Self {
         BidLevel(level)
@@ -35,7 +37,9 @@ impl PartialEq for BidLevel {
 
 impl Eq for BidLevel {}
 
+#[derive(Debug, Clone)]
 pub struct AskLevel(pub Level);
+
 impl From<Level> for AskLevel {
     fn from(level: Level) -> Self {
         AskLevel(level)
@@ -68,6 +72,7 @@ impl PartialEq for AskLevel {
 
 impl Eq for AskLevel {}
 
+#[derive(Debug, Clone)]
 pub struct Storage<L> {
     levels: Vec<L>,
 }
