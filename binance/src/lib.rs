@@ -6,10 +6,11 @@ pub mod ws;
 
 use error::Result;
 use futures_util::Stream;
+use serde::Serialize;
 use stream::DepthStream;
 use types::binance::{BinanceDepthSnapshot, BinanceDepthUpdate};
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub enum DepthMessage {
     Reset(BinanceDepthSnapshot),
     Delta(BinanceDepthUpdate),

@@ -1,8 +1,8 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::Level;
 
-#[derive(Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct BinanceDepthSnapshot {
     #[serde(rename = "lastUpdateId")]
     pub last_update_id: u64,
@@ -10,7 +10,7 @@ pub struct BinanceDepthSnapshot {
     pub asks: Vec<Level>,
 }
 
-#[derive(Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct BinanceDepthUpdate {
     #[serde(rename = "U")]
     pub first_update_id: u64,

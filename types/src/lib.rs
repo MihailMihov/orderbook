@@ -4,12 +4,12 @@ pub mod book;
 use std::borrow::Borrow;
 
 use rust_decimal::Decimal;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 pub type Price = Decimal;
 pub type Quantity = Decimal;
 
-#[derive(Deserialize, Debug, Clone, Eq, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, Clone, Eq, PartialEq)]
 pub struct Level {
     pub price: Price,
     pub quantity: Quantity,
