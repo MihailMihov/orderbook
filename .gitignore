@@ -1,1 +1,6 @@
 /target
+
+# Performance profiling result files
+perf.data
+perf.data.old
+flamegraph.svg
