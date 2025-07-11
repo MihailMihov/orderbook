@@ -9,7 +9,7 @@ use serde::Deserialize;
 pub type Price = Decimal;
 pub type Quantity = Decimal;
 
-#[derive(PartialEq, Eq, PartialOrd, Ord, Deserialize, Debug, Clone)]
+#[derive(Deserialize, Debug, Clone, Eq, PartialEq)]
 pub struct Level {
     pub price: Price,
     pub quantity: Quantity,

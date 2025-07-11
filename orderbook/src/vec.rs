@@ -1,61 +1,129 @@
+use crate::book::{OrderBook, OrderBookSide};
+use std::{borrow::Borrow, cmp::Ordering};
 use types::{Level, Price};
 
-use crate::book::{GenericSide, LevelStorage, OrderBook, Side};
+pub struct BidLevel(pub Level);
+impl From<Level> for BidLevel {
+    fn from(level: Level) -> Self {
+        BidLevel(level)
+    }
+}
 
-impl LevelStorage for Vec<Level> {
+impl Borrow<Level> for BidLevel {
+    fn borrow(&self) -> &Level {
+        &self.0
+    }
+}
+
+impl Ord for BidLevel {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.0.price.cmp(&other.0.price)
+    }
+}
+
+impl PartialOrd for BidLevel {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl PartialEq for BidLevel {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.price == other.0.price
+    }
+}
+
+impl Eq for BidLevel {}
+
+pub struct AskLevel(pub Level);
+impl From<Level> for AskLevel {
+    fn from(level: Level) -> Self {
+        AskLevel(level)
+    }
+}
+
+impl Borrow<Level> for AskLevel {
+    fn borrow(&self) -> &Level {
+        &self.0
+    }
+}
+
+impl Ord for AskLevel {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.0.price.cmp(&other.0.price).reverse()
+    }
+}
+
+impl PartialOrd for AskLevel {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl PartialEq for AskLevel {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.price == other.0.price
+    }
+}
+
+impl Eq for AskLevel {}
+
+pub struct Storage<L> {
+    levels: Vec<L>,
+}
+
+impl<L> OrderBookSide for Storage<L>
+where
+    L: Ord + From<Level> + Borrow<Level>,
+{
     fn new() -> Self {
-        Vec::new()
+        Self { levels: Vec::new() }
     }
 
-    fn from_levels(mut levels: Vec<Level>) -> Self {
-        levels.sort_unstable_by(|a, b| a.price.cmp(&b.price));
-        levels
+    fn from_levels(levels: Vec<Level>) -> Self {
+        let mut levels = levels.into_iter().map(|l| L::from(l)).collect::<Vec<L>>();
+        levels.sort_unstable();
+
+        Self { levels }
     }
 
     fn update_level(&mut self, level: Level) {
-        match self.binary_search_by_key(&level.price, |l| l.price) {
-            Ok(index) => {
+        match self
+            .levels
+            .binary_search_by_key(&level.price, |l| l.borrow().price)
+        {
+            Ok(i) => {
                 if level.quantity.is_zero() {
-                    self.remove(index);
+                    self.levels.remove(i);
                 } else {
-                    self[index].quantity = level.quantity;
+                    self.levels[i] = level.into();
                 }
             }
-            Err(index) => {
+            Err(i) => {
                 if !level.quantity.is_zero() {
-                    self.insert(index, level);
+                    self.levels.insert(i, level.into());
                 }
             }
         }
     }
 
     fn get_level(&self, price: &Price) -> Option<&Level> {
-        match self.binary_search_by_key(price, |l| l.price) {
-            Ok(index) => Some(&self[index]),
-            Err(_) => None,
-        }
+        self.levels
+            .binary_search_by_key(price, |l| l.borrow().price)
+            .ok()
+            .map(|i| &self.levels[i])
+            .map(|l| l.borrow())
     }
 
     fn len(&self) -> usize {
-        self.len()
+        self.levels.len()
+    }
+
+    fn best(&self) -> Option<&Level> {
+        self.levels.last().map(|l| l.borrow())
     }
 }
 
-pub struct BidSide;
-impl Side<Vec<Level>> for BidSide {
-    fn best(storage: &Vec<Level>) -> Option<&Level> {
-        storage.last()
-    }
-}
-
-pub struct AskSide;
-impl Side<Vec<Level>> for AskSide {
-    fn best(storage: &Vec<Level>) -> Option<&Level> {
-        storage.first()
-    }
-}
-
-pub type VecBids = GenericSide<Vec<Level>, BidSide>;
-pub type VecAsks = GenericSide<Vec<Level>, AskSide>;
-
-pub type VecBook = OrderBook<VecBids, VecAsks>;
+type Bids = Storage<BidLevel>;
+type Asks = Storage<AskLevel>;
+pub type VecBook = OrderBook<Bids, Asks>;

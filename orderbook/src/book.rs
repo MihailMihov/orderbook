@@ -1,11 +1,9 @@
-use std::marker::PhantomData;
-
 use types::{
     Level, Price,
     book::{DepthSnapshot, DepthUpdate},
 };
 
-pub trait OrderBookSide {
+pub trait OrderBookSide: Sized {
     fn new() -> Self;
     fn from_levels(levels: Vec<Level>) -> Self;
     fn update_level(&mut self, level: Level);
@@ -14,78 +12,24 @@ pub trait OrderBookSide {
     fn len(&self) -> usize;
 }
 
-pub trait LevelStorage: Sized {
-    fn new() -> Self;
-    fn from_levels(levels: Vec<Level>) -> Self;
-    fn update_level(&mut self, level: Level);
-    fn get_level(&self, price: &Price) -> Option<&Level>;
-    fn len(&self) -> usize;
-}
-
-pub trait Side<S: LevelStorage> {
-    fn best(storage: &S) -> Option<&Level>;
-}
-
 #[derive(Debug)]
-pub struct GenericSide<Storage, SideLogic> {
-    storage: Storage,
-    _side: PhantomData<SideLogic>,
+pub struct OrderBook<Bids: OrderBookSide, Asks: OrderBookSide> {
+    pub bids: Bids,
+    pub asks: Asks,
 }
 
-impl<Storage, SideLogic> OrderBookSide for GenericSide<Storage, SideLogic>
-where
-    Storage: LevelStorage,
-    SideLogic: Side<Storage>,
-{
-    fn new() -> Self {
-        Self {
-            storage: Storage::new(),
-            _side: PhantomData,
-        }
-    }
-
-    fn from_levels(levels: Vec<Level>) -> Self {
-        Self {
-            storage: Storage::from_levels(levels),
-            _side: PhantomData,
-        }
-    }
-
-    fn update_level(&mut self, level: Level) {
-        self.storage.update_level(level);
-    }
-
-    fn get_level(&self, price: &Price) -> Option<&Level> {
-        self.storage.get_level(price)
-    }
-
-    fn best(&self) -> Option<&Level> {
-        SideLogic::best(&self.storage)
-    }
-
-    fn len(&self) -> usize {
-        self.storage.len()
-    }
-}
-
-#[derive(Debug)]
-pub struct OrderBook<B: OrderBookSide, A: OrderBookSide> {
-    pub bids: B,
-    pub asks: A,
-}
-
-impl<B: OrderBookSide, A: OrderBookSide> OrderBook<B, A> {
+impl<Bids: OrderBookSide, Asks: OrderBookSide> OrderBook<Bids, Asks> {
     pub fn new() -> Self {
         Self {
-            bids: B::new(),
-            asks: A::new(),
+            bids: Bids::new(),
+            asks: Asks::new(),
         }
     }
 
     pub fn from_snapshot(snapshot: DepthSnapshot) -> Self {
         OrderBook {
-            bids: B::from_levels(snapshot.bids),
-            asks: A::from_levels(snapshot.asks),
+            bids: Bids::from_levels(snapshot.bids),
+            asks: Asks::from_levels(snapshot.asks),
         }
     }
 
