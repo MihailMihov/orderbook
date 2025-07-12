@@ -1,10 +1,10 @@
 use anyhow::Result;
 use futures_util::StreamExt;
-use types::binance::BinanceDepthMessage;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use tracing::info;
 use tracing_subscriber::EnvFilter;
+use types::binance::BinanceDepthMessage;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -14,13 +14,16 @@ async fn main() -> Result<()> {
 
     let symbol = "BTCUSDT";
     let output_file = "capture.json";
-    
+
     let file = File::create(output_file)?;
     let mut writer = BufWriter::new(file);
 
     info!("Connecting to {} depth stream...", symbol);
     let mut stream = binance::depth_stream(symbol).await?;
-    info!("Connection successful. Capturing data to {}...", output_file);
+    info!(
+        "Connection successful. Capturing data to {}...",
+        output_file
+    );
     info!("Press Ctrl+C to stop.");
 
     if let Some(Ok(BinanceDepthMessage::Reset(snapshot))) = stream.next().await {
@@ -29,7 +32,7 @@ async fn main() -> Result<()> {
     } else {
         anyhow::bail!("Failed to get initial snapshot from stream.");
     }
-    
+
     for _ in 0..10 {
         if let Some(msg_result) = stream.next().await {
             let msg = msg_result?;

@@ -1,7 +1,7 @@
 use crate::bootstrap::bootstrap;
 use crate::error::Result;
 
-use types::binance::{BinanceDepthSnapshot, BinanceDepthUpdate, BinanceDepthMessage};
+use types::binance::{BinanceDepthMessage, BinanceDepthSnapshot, BinanceDepthUpdate};
 
 use futures_util::{FutureExt, Stream};
 use std::pin::Pin;
@@ -49,7 +49,10 @@ impl Stream for DepthStream {
     type Item = Result<BinanceDepthMessage>;
 
     #[tracing::instrument(skip_all, fields(symbol = %self.symbol))]
-    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<BinanceDepthMessage>>> {
+    fn poll_next(
+        self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+    ) -> Poll<Option<Result<BinanceDepthMessage>>> {
         let this = self.get_mut();
 
         match &mut this.phase {

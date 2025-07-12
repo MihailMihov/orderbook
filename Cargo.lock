@@ -1126,6 +1126,7 @@ name = "orderbook"
 version = "0.1.0"
 dependencies = [
  "criterion",
+ "rand 0.9.1",
  "rust_decimal",
  "rust_decimal_macros",
  "serde",
