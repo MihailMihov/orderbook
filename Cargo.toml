@@ -2,6 +2,9 @@
 resolver = "3"
 members = ["orderbook", "binance", "app" , "types" , "capture"]
 
+[profile.release]
+codegen-units = 1
+
 [profile.bench]
 inherits = "release"
 incremental = true
