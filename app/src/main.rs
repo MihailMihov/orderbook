@@ -1,8 +1,16 @@
 use anyhow::Result;
+use clap::Parser;
 use futures_util::StreamExt;
 use orderbook::btree::BTreeBook;
 use tracing_subscriber::EnvFilter;
 use types::binance::BinanceDepthMessage;
+
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+    #[arg(short, long)]
+    symbol: String,
+}
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -10,7 +18,9 @@ async fn main() -> Result<()> {
         .with_env_filter(EnvFilter::from_default_env())
         .init();
 
-    let symbol = "BTCUSDT";
+    let args = Args::parse();
+
+    let symbol = &args.symbol;
     let mut stream = binance::depth_stream(symbol).await?;
     let mut book = None;
 

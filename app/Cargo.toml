@@ -13,3 +13,5 @@ tracing = "0.1.41"
 tracing-subscriber = { version = "0.3.19", features = ["fmt", "env-filter"] }
 tokio-macros = "2.5.0"
 futures-util = "0.3.31"
+clap = { version = "4.5.41", features = ["derive"] }
+clap_derive = "4.5.41"
