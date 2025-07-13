@@ -1,4 +1,4 @@
-use crate::book::{OrderBook, OrderBookSide};
+use crate::book::{DefaultOrderBook, OrderBookSide};
 use std::{borrow::Borrow, cmp::Ordering};
 use types::{Level, Price};
 
@@ -131,4 +131,4 @@ where
 
 type Bids = Storage<BidLevel>;
 type Asks = Storage<AskLevel>;
-pub type VecBook = OrderBook<Bids, Asks>;
+pub type VecBook = DefaultOrderBook<Bids, Asks>;

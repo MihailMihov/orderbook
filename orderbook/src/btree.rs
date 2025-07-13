@@ -2,7 +2,7 @@ use std::{borrow::Borrow, cmp::Ordering, collections::BTreeSet};
 
 use types::{Level, Price};
 
-use crate::book::{OrderBook, OrderBookSide};
+use crate::book::{DefaultOrderBook, OrderBookSide};
 
 #[derive(Debug, Clone)]
 pub struct BidLevel(pub Level);
@@ -132,4 +132,4 @@ where
 
 type BidStorage = Storage<BidLevel>;
 type AskStorage = Storage<AskLevel>;
-pub type BTreeBook = OrderBook<BidStorage, AskStorage>;
+pub type BTreeBook = DefaultOrderBook<BidStorage, AskStorage>;

@@ -3,6 +3,13 @@ use types::{
     book::{DepthSnapshot, DepthUpdate},
 };
 
+pub trait OrderBook: Clone {
+    fn from_snapshot(snapshot: DepthSnapshot) -> Self;
+    fn apply_update(&mut self, update: DepthUpdate);
+    fn best_bid(&self) -> Option<&Level>;
+    fn best_ask(&self) -> Option<&Level>;
+}
+
 pub trait OrderBookSide: Sized {
     fn new() -> Self;
     fn from_levels(levels: Vec<Level>) -> Self;
@@ -13,12 +20,12 @@ pub trait OrderBookSide: Sized {
 }
 
 #[derive(Debug, Clone)]
-pub struct OrderBook<Bids: OrderBookSide, Asks: OrderBookSide> {
+pub struct DefaultOrderBook<Bids: OrderBookSide, Asks: OrderBookSide> {
     pub bids: Bids,
     pub asks: Asks,
 }
 
-impl<Bids: OrderBookSide, Asks: OrderBookSide> OrderBook<Bids, Asks> {
+impl<Bids: OrderBookSide, Asks: OrderBookSide> DefaultOrderBook<Bids, Asks> {
     pub fn new() -> Self {
         Self {
             bids: Bids::new(),
@@ -27,7 +34,7 @@ impl<Bids: OrderBookSide, Asks: OrderBookSide> OrderBook<Bids, Asks> {
     }
 
     pub fn from_snapshot(snapshot: DepthSnapshot) -> Self {
-        OrderBook {
+        DefaultOrderBook {
             bids: Bids::from_levels(snapshot.bids),
             asks: Asks::from_levels(snapshot.asks),
         }
@@ -56,5 +63,27 @@ impl<Bids: OrderBookSide, Asks: OrderBookSide> OrderBook<Bids, Asks> {
 
     pub fn best_ask(&self) -> Option<&Level> {
         self.asks.best()
+    }
+}
+
+impl<Bids, Asks> OrderBook for DefaultOrderBook<Bids, Asks>
+where
+    Bids: OrderBookSide + Clone,
+    Asks: OrderBookSide + Clone,
+{
+    fn from_snapshot(snapshot: DepthSnapshot) -> Self {
+        DefaultOrderBook::from_snapshot(snapshot)
+    }
+
+    fn apply_update(&mut self, update: DepthUpdate) {
+        self.apply_update(update);
+    }
+
+    fn best_bid(&self) -> Option<&Level> {
+        self.best_bid()
+    }
+
+    fn best_ask(&self) -> Option<&Level> {
+        self.best_ask()
     }
 }
