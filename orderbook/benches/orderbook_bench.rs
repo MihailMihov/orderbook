@@ -83,7 +83,7 @@ fn bench_apply_update<B: OrderBook>(c: &mut Criterion, book_type: &str) {
     let snapshot = gen_snapshot(5_000, best_bid, best_ask);
 
     let mut group = c.benchmark_group("apply_update");
-    for &update_size in &[1, 2, 5, 10, 20, 50, 100, 200, 500] {
+    for &update_size in &[1, 5, 20, 100, 500] {
         let update = gen_nonzero_update(update_size, best_bid, best_ask);
 
         group.bench_function(BenchmarkId::new(book_type, update_size), |b| {
@@ -103,7 +103,7 @@ fn bench_apply_clear_update<B: OrderBook>(c: &mut Criterion, book_type: &str) {
     let snapshot = gen_snapshot(5_000, best_bid, best_ask);
 
     let mut group = c.benchmark_group("apply_clear_update");
-    for &update_size in &[1, 2, 5, 10, 20, 50, 100, 200, 500] {
+    for &update_size in &[1, 5, 20, 100, 500] {
         let update = gen_clear_update(&snapshot, update_size);
 
         group.bench_function(BenchmarkId::new(book_type, update_size), |b| {
@@ -246,43 +246,23 @@ fn bench_best_ask<B: OrderBook>(c: &mut Criterion, book_type: &str) {
     group.finish();
 }
 
-fn run_benches(c: &mut Criterion) {
-    bench_from_snapshot::<BTreeBook>(c, "btree");
-    bench_from_snapshot::<VecBook>(c, "vec");
-    bench_from_snapshot::<VecLinearBook>(c, "vec_linear");
-
-    bench_apply_update::<BTreeBook>(c, "btree");
-    bench_apply_update::<VecBook>(c, "vec");
-    bench_apply_update::<VecLinearBook>(c, "vec_linear");
-
-    bench_apply_clear_update::<BTreeBook>(c, "btree");
-    bench_apply_clear_update::<VecBook>(c, "vec");
-    bench_apply_clear_update::<VecLinearBook>(c, "vec_linear");
-
-    bench_insert_best_bid::<BTreeBook>(c, "btree");
-    bench_insert_best_bid::<VecBook>(c, "vec");
-    bench_insert_best_bid::<VecLinearBook>(c, "vec_linear");
-
-    bench_insert_best_ask::<BTreeBook>(c, "btree");
-    bench_insert_best_ask::<VecBook>(c, "vec");
-    bench_insert_best_ask::<VecLinearBook>(c, "vec_linear");
-
-    bench_insert_worst_bid::<BTreeBook>(c, "btree");
-    bench_insert_worst_bid::<VecBook>(c, "vec");
-    bench_insert_worst_bid::<VecLinearBook>(c, "vec_linear");
-
-    bench_insert_worst_ask::<BTreeBook>(c, "btree");
-    bench_insert_worst_ask::<VecBook>(c, "vec");
-    bench_insert_worst_ask::<VecLinearBook>(c, "vec_linear");
-
-    bench_best_bid::<BTreeBook>(c, "btree");
-    bench_best_bid::<VecBook>(c, "vec");
-    bench_best_bid::<VecLinearBook>(c, "vec_linear");
-
-    bench_best_ask::<BTreeBook>(c, "btree");
-    bench_best_ask::<VecBook>(c, "vec");
-    bench_best_ask::<VecLinearBook>(c, "vec_linear");
+fn run_benches_for<B: OrderBook>(c: &mut Criterion, name: &str) {
+    bench_from_snapshot::<B>(c, name);
+    bench_apply_update::<B>(c, name);
+    bench_apply_clear_update::<B>(c, name);
+    bench_insert_best_bid::<B>(c, name);
+    bench_insert_best_ask::<B>(c, name);
+    bench_insert_worst_bid::<B>(c, name);
+    bench_insert_worst_ask::<B>(c, name);
+    bench_best_bid::<B>(c, name);
+    bench_best_ask::<B>(c, name);
 }
 
-criterion_group!(benches, run_benches,);
+fn run_benches(c: &mut Criterion) {
+    run_benches_for::<BTreeBook>(c, "btree");
+    run_benches_for::<VecBook>(c, "vec");
+    run_benches_for::<VecLinearBook>(c, "vec_linear");
+}
+
+criterion_group!(benches, run_benches);
 criterion_main!(benches);
