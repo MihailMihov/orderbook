@@ -1,12 +1,11 @@
 [workspace]
 resolver = "3"
-members = [ "orderbook", "binance", "app" , "types" , "capture"]
+members = ["orderbook", "binance", "app" , "types" , "capture"]
 
 [profile.bench]
 inherits = "release"
 incremental = true
 lto = "fat"
-debug = true
 
 [profile.perf]
 inherits = "release"
