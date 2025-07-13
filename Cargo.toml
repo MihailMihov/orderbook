@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["orderbook", "binance", "app" , "types" , "capture"]
+default-members = ["app"]
 
 [profile.release]
 codegen-units = 1
