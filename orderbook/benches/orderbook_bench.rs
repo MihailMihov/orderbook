@@ -143,6 +143,83 @@ fn bench_insert_best_bid<B: OrderBook>(c: &mut Criterion, book_type: &str) {
     group.finish();
 }
 
+fn bench_insert_best_ask<B: OrderBook>(c: &mut Criterion, book_type: &str) {
+    let best_bid = dec!(100_000);
+    let best_ask = dec!(200_000);
+    let snapshot = gen_snapshot(5_000, best_bid, best_ask);
+    let update = DepthUpdate {
+        bids: vec![],
+        asks: vec![Level {
+            price: dec!(199_999),
+            quantity: dec!(1.0),
+        }],
+    };
+
+    let mut group = c.benchmark_group("insert_best_ask");
+
+    let book = B::from_snapshot(snapshot.clone());
+    group.bench_function(book_type, |b| {
+        b.iter_batched(
+            || (book.clone(), update.clone()),
+            |(mut book, update)| book.apply_update(black_box(update)),
+            BatchSize::SmallInput,
+        )
+    });
+
+    group.finish();
+}
+
+fn bench_insert_worst_bid<B: OrderBook>(c: &mut Criterion, book_type: &str) {
+    let best_bid = dec!(100_000);
+    let best_ask = dec!(200_000);
+    let snapshot = gen_snapshot(5_000, best_bid, best_ask);
+    let update = DepthUpdate {
+        bids: vec![Level {
+            price: dec!(90_000),
+            quantity: dec!(1.0),
+        }],
+        asks: vec![],
+    };
+
+    let mut group = c.benchmark_group("insert_worst_bid");
+
+    let book = B::from_snapshot(snapshot.clone());
+    group.bench_function(book_type, |b| {
+        b.iter_batched(
+            || (book.clone(), update.clone()),
+            |(mut book, update)| book.apply_update(black_box(update)),
+            BatchSize::SmallInput,
+        )
+    });
+
+    group.finish();
+}
+
+fn bench_insert_worst_ask<B: OrderBook>(c: &mut Criterion, book_type: &str) {
+    let best_bid = dec!(100_000);
+    let best_ask = dec!(200_000);
+    let snapshot = gen_snapshot(5_000, best_bid, best_ask);
+    let update = DepthUpdate {
+        bids: vec![],
+        asks: vec![Level {
+            price: dec!(210_000),
+            quantity: dec!(1.0),
+        }],
+    };
+
+    let mut group = c.benchmark_group("insert_worst_ask");
+
+    let book = B::from_snapshot(snapshot.clone());
+    group.bench_function(book_type, |b| {
+        b.iter_batched(
+            || (book.clone(), update.clone()),
+            |(mut book, update)| book.apply_update(black_box(update)),
+            BatchSize::SmallInput,
+        )
+    });
+
+    group.finish();
+}
 fn bench_best_bid<B: OrderBook>(c: &mut Criterion, book_type: &str) {
     let best_bid = dec!(100_000);
     let best_ask = dec!(200_000);
@@ -185,6 +262,18 @@ fn run_benches(c: &mut Criterion) {
     bench_insert_best_bid::<BTreeBook>(c, "btree");
     bench_insert_best_bid::<VecBook>(c, "vec");
     bench_insert_best_bid::<VecLinearBook>(c, "vec_linear");
+
+    bench_insert_best_ask::<BTreeBook>(c, "btree");
+    bench_insert_best_ask::<VecBook>(c, "vec");
+    bench_insert_best_ask::<VecLinearBook>(c, "vec_linear");
+
+    bench_insert_worst_bid::<BTreeBook>(c, "btree");
+    bench_insert_worst_bid::<VecBook>(c, "vec");
+    bench_insert_worst_bid::<VecLinearBook>(c, "vec_linear");
+
+    bench_insert_worst_ask::<BTreeBook>(c, "btree");
+    bench_insert_worst_ask::<VecBook>(c, "vec");
+    bench_insert_worst_ask::<VecLinearBook>(c, "vec_linear");
 
     bench_best_bid::<BTreeBook>(c, "btree");
     bench_best_bid::<VecBook>(c, "vec");
