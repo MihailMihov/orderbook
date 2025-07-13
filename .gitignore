@@ -1,5 +1,8 @@
 /target
 
+# Market data recording
+capture.json
+
 # Performance profiling result files
 perf.data
 perf.data.old
