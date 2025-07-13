@@ -79,6 +79,49 @@ The currently available implementations are:
 
 ## Binance
 
+The `binance` crate is the part of the project that does networking and handles
+the continuinty and recovery of the stream of messages received. It also
+orchestrates the REST API and WebSocket Streams API to work together to give us
+a correct local order book, by following Binance's official algorithm. The
+public part of the crate is a single `depth_stream` function, which has the
+following signature:
+```rust
+use types::binance::BinanceDepthMessage;
+use futures_util::Stream;
+
+pub async fn depth_stream(symbol: &str) -> Result<impl Stream<Iter = Result<BinanceDepthMessage>>>
+```
+The important type here is `types::binance::BinanceDepthMessage`, which can be
+found in the `types` crate and specifies the messages of the returned stream:
+```rust
+pub struct BinanceDepthSnapshot {
+    pub last_update_id: u64,
+    pub bids: Vec<Level>,
+    pub asks: Vec<Level>,
+}
+
+pub struct BinanceDepthUpdate {
+    pub first_update_id: u64,
+    pub last_update_id: u64,
+    pub bids: Vec<Level>,
+    pub asks: Vec<Level>,
+}
+
+pub enum BinanceDepthMessage {
+    Reset(BinanceDepthSnapshot),
+    Delta(BinanceDepthUpdate),
+}
+```
+Upon initialization or recovery a depth snapshot should be fetched from the
+REST API, while simultaneously buffering incoming depth updates from the web
+socket stream. When a few certain conditions of the timestamps are met, a local
+order book can be initialized and then updated with just the updates
+(`BinanceDepthMessage::Delta`) from the web sockets. In case of a missed
+update, the process needs to be restarted, where the stream would return a new
+`BinanceDepthMessage::Reset`. The exact algorithm can be found
+[here](https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams#how-to-manage-a-local-order-book-correctly)
+in the Binance docs.
+
 ## Capture
 
 ## Benchmarks
