@@ -30,8 +30,20 @@ async fn main() -> Result<()> {
                 book = Some(BTreeBook::from_snapshot(depth_snapshot.into()));
             }
             BinanceDepthMessage::Delta(depth_update) => {
+                tracing::info!(
+                    bids_len = depth_update.bids.len(),
+                    asks_len = depth_update.asks.len(),
+                    "Received BinanceDepthMessage::Delta."
+                );
+
                 if let Some(b) = &mut book {
                     b.apply_update(depth_update.into());
+
+                    tracing::info!(
+                        order_book_bids_len = b.bids_len(),
+                        order_book_asks_len = b.asks_len(),
+                        "Updated OrderBook."
+                    );
                 }
             }
         }

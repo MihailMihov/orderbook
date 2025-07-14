@@ -6,8 +6,12 @@ use types::{
 pub trait OrderBook: Clone {
     fn from_snapshot(snapshot: DepthSnapshot) -> Self;
     fn apply_update(&mut self, update: DepthUpdate);
+    fn get_bid_level(&self, price: &Price) -> Option<&Level>;
+    fn get_ask_level(&self, price: &Price) -> Option<&Level>;
     fn best_bid(&self) -> Option<&Level>;
     fn best_ask(&self) -> Option<&Level>;
+    fn bids_len(&self) -> usize;
+    fn asks_len(&self) -> usize;
 }
 
 pub trait OrderBookSide: Sized {
@@ -64,6 +68,14 @@ impl<Bids: OrderBookSide, Asks: OrderBookSide> DefaultOrderBook<Bids, Asks> {
     pub fn best_ask(&self) -> Option<&Level> {
         self.asks.best()
     }
+
+    pub fn bids_len(&self) -> usize {
+        self.bids.len()
+    }
+
+    pub fn asks_len(&self) -> usize {
+        self.asks.len()
+    }
 }
 
 impl<Bids, Asks> OrderBook for DefaultOrderBook<Bids, Asks>
@@ -85,5 +97,21 @@ where
 
     fn best_ask(&self) -> Option<&Level> {
         self.best_ask()
+    }
+
+    fn get_bid_level(&self, price: &Price) -> Option<&Level> {
+        self.get_bid_level(price)
+    }
+
+    fn get_ask_level(&self, price: &Price) -> Option<&Level> {
+        self.get_ask_level(price)
+    }
+
+    fn bids_len(&self) -> usize {
+        self.bids_len()
+    }
+
+    fn asks_len(&self) -> usize {
+        self.asks_len()
     }
 }
