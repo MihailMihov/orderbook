@@ -27,18 +27,6 @@ where
         .collect()
 }
 
-fn gen_clear_levels(mut rng: &mut StdRng, levels: &Vec<Level>, n: usize) -> Vec<Level> {
-    levels
-        .iter()
-        .choose_multiple(&mut rng, n)
-        .iter()
-        .map(|l| Level {
-            price: l.price,
-            quantity: Decimal::ZERO,
-        })
-        .collect()
-}
-
 fn gen_snapshot(n: usize, best_bid: Decimal, best_ask: Decimal) -> DepthSnapshot {
     let mut rng = StdRng::seed_from_u64(42);
     DepthSnapshot {
@@ -52,14 +40,6 @@ fn gen_nonzero_update(n: usize, best_bid: Decimal, best_ask: Decimal) -> DepthUp
     DepthUpdate {
         bids: gen_levels(&mut rng, n, best_bid, |s, i| s - i),
         asks: gen_levels(&mut rng, n, best_ask, |s, i| s + i),
-    }
-}
-
-fn gen_clear_update(snapshot: &DepthSnapshot, n: usize) -> DepthUpdate {
-    let mut rng = StdRng::seed_from_u64(44);
-    DepthUpdate {
-        bids: gen_clear_levels(&mut rng, &snapshot.bids, n),
-        asks: gen_clear_levels(&mut rng, &snapshot.asks, n),
     }
 }
 
