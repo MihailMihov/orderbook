@@ -11,7 +11,7 @@ use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
 use std::hint::black_box;
 use types::{
-    Level,
+    Level, LevelView,
     book::{DepthSnapshot, DepthUpdate},
 };
 
@@ -94,7 +94,7 @@ fn bench_insert_best_bid<B: OrderBook, M: Measurement>(
     let book = B::from_snapshot(snapshot.clone());
     let update = DepthUpdate {
         bids: vec![Level {
-            price: book.best_bid().unwrap().price + dec!(1),
+            price: book.best_bid().unwrap().get_price() + dec!(1),
             quantity: dec!(1),
         }],
         asks: vec![],
@@ -120,7 +120,7 @@ fn bench_insert_best_ask<B: OrderBook, M: Measurement>(
     let update = DepthUpdate {
         bids: vec![],
         asks: vec![Level {
-            price: book.best_ask().unwrap().price - dec!(1),
+            price: book.best_ask().unwrap().get_price() - dec!(1),
             quantity: dec!(1),
         }],
     };
@@ -144,7 +144,7 @@ fn bench_clear_best_bid<B: OrderBook, M: Measurement>(
     let book = B::from_snapshot(snapshot.clone());
     let update = DepthUpdate {
         bids: vec![Level {
-            price: book.best_bid().unwrap().price,
+            price: book.best_bid().unwrap().get_price(),
             quantity: dec!(0),
         }],
         asks: vec![],
@@ -170,7 +170,7 @@ fn bench_clear_best_ask<B: OrderBook, M: Measurement>(
     let update = DepthUpdate {
         bids: vec![],
         asks: vec![Level {
-            price: book.best_ask().unwrap().price,
+            price: book.best_ask().unwrap().get_price(),
             quantity: dec!(0),
         }],
     };

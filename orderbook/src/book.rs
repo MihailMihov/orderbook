@@ -1,15 +1,15 @@
 use types::{
-    Level, Price,
+    Level, LevelView, Price,
     book::{DepthSnapshot, DepthUpdate},
 };
 
 pub trait OrderBook: Clone {
     fn from_snapshot(snapshot: DepthSnapshot) -> Self;
     fn apply_update(&mut self, update: DepthUpdate);
-    fn get_bid_level(&self, price: &Price) -> Option<&Level>;
-    fn get_ask_level(&self, price: &Price) -> Option<&Level>;
-    fn best_bid(&self) -> Option<&Level>;
-    fn best_ask(&self) -> Option<&Level>;
+    fn get_bid_level(&self, price: Price) -> Option<&impl LevelView>;
+    fn get_ask_level(&self, price: Price) -> Option<&impl LevelView>;
+    fn best_bid(&self) -> Option<&impl LevelView>;
+    fn best_ask(&self) -> Option<&impl LevelView>;
     fn bids_len(&self) -> usize;
     fn asks_len(&self) -> usize;
 }
@@ -18,8 +18,8 @@ pub trait OrderBookSide: Sized {
     fn new() -> Self;
     fn from_levels(levels: Vec<Level>) -> Self;
     fn update_level(&mut self, level: Level);
-    fn get_level(&self, price: &Price) -> Option<&Level>;
-    fn best(&self) -> Option<&Level>;
+    fn get_level(&self, price: Price) -> Option<&impl LevelView>;
+    fn best(&self) -> Option<&impl LevelView>;
     fn len(&self) -> usize;
 }
 
@@ -53,19 +53,19 @@ impl<Bids: OrderBookSide, Asks: OrderBookSide> DefaultOrderBook<Bids, Asks> {
         }
     }
 
-    pub fn get_bid_level(&self, price: &Price) -> Option<&Level> {
+    pub fn get_bid_level(&self, price: Price) -> Option<&impl LevelView> {
         self.bids.get_level(price)
     }
 
-    pub fn best_bid(&self) -> Option<&Level> {
+    pub fn best_bid(&self) -> Option<&impl LevelView> {
         self.bids.best()
     }
 
-    pub fn get_ask_level(&self, price: &Price) -> Option<&Level> {
+    pub fn get_ask_level(&self, price: Price) -> Option<&impl LevelView> {
         self.asks.get_level(price)
     }
 
-    pub fn best_ask(&self) -> Option<&Level> {
+    pub fn best_ask(&self) -> Option<&impl LevelView> {
         self.asks.best()
     }
 
@@ -91,19 +91,19 @@ where
         self.apply_update(update);
     }
 
-    fn best_bid(&self) -> Option<&Level> {
+    fn best_bid(&self) -> Option<&impl LevelView> {
         self.best_bid()
     }
 
-    fn best_ask(&self) -> Option<&Level> {
+    fn best_ask(&self) -> Option<&impl LevelView> {
         self.best_ask()
     }
 
-    fn get_bid_level(&self, price: &Price) -> Option<&Level> {
+    fn get_bid_level(&self, price: Price) -> Option<&impl LevelView> {
         self.get_bid_level(price)
     }
 
-    fn get_ask_level(&self, price: &Price) -> Option<&Level> {
+    fn get_ask_level(&self, price: Price) -> Option<&impl LevelView> {
         self.get_ask_level(price)
     }
 

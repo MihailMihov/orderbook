@@ -1,33 +1,85 @@
-use std::{borrow::Borrow, cmp::Ordering, collections::BTreeSet};
+use std::{borrow::Borrow, cmp::Ordering, collections::BTreeSet, marker::PhantomData};
 
-use types::{Level, Price};
+use types::{Level, LevelView, Price, Quantity};
 
 use crate::book::{DefaultOrderBook, OrderBookSide};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BidPrice(Price);
+
+impl Ord for BidPrice {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.0.cmp(&other.0).reverse()
+    }
+}
+
+impl PartialOrd for BidPrice {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl From<Price> for BidPrice {
+    fn from(price: Price) -> Self {
+        BidPrice(price)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AskPrice(Price);
+
+impl Ord for AskPrice {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.0.cmp(&other.0)
+    }
+}
+
+impl PartialOrd for AskPrice {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl From<Price> for AskPrice {
+    fn from(price: Price) -> Self {
+        AskPrice(price)
+    }
+}
+
 #[derive(Debug, Clone)]
-pub struct BidLevel(pub Level);
+pub struct BidLevel {
+    price: BidPrice,
+    quantity: Quantity,
+}
+
+impl LevelView for BidLevel {
+    fn get_price(&self) -> Price {
+        self.price.0
+    }
+
+    fn get_quantity(&self) -> Quantity {
+        self.quantity
+    }
+}
 
 impl From<Level> for BidLevel {
     fn from(level: Level) -> Self {
-        BidLevel(level)
+        Self {
+            price: BidPrice(level.price),
+            quantity: level.quantity,
+        }
     }
 }
 
-impl Borrow<Level> for BidLevel {
-    fn borrow(&self) -> &Level {
-        &self.0
-    }
-}
-
-impl Borrow<Price> for BidLevel {
-    fn borrow(&self) -> &Price {
-        &self.0.price
+impl Borrow<BidPrice> for BidLevel {
+    fn borrow(&self) -> &BidPrice {
+        &self.price
     }
 }
 
 impl Ord for BidLevel {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.0.price.cmp(&other.0.price).reverse()
+        self.price.cmp(&other.price)
     }
 }
 
@@ -39,36 +91,46 @@ impl PartialOrd for BidLevel {
 
 impl PartialEq for BidLevel {
     fn eq(&self, other: &Self) -> bool {
-        self.0.price == other.0.price
+        self.price == other.price
     }
 }
 
 impl Eq for BidLevel {}
 
 #[derive(Debug, Clone)]
-pub struct AskLevel(pub Level);
+pub struct AskLevel {
+    price: AskPrice,
+    quantity: Quantity,
+}
+
+impl LevelView for AskLevel {
+    fn get_price(&self) -> Price {
+        self.price.0
+    }
+
+    fn get_quantity(&self) -> Quantity {
+        self.quantity
+    }
+}
 
 impl From<Level> for AskLevel {
     fn from(level: Level) -> Self {
-        AskLevel(level)
+        Self {
+            price: AskPrice(level.price),
+            quantity: level.quantity,
+        }
     }
 }
 
-impl Borrow<Level> for AskLevel {
-    fn borrow(&self) -> &Level {
-        &self.0
-    }
-}
-
-impl Borrow<Price> for AskLevel {
-    fn borrow(&self) -> &Price {
-        &self.0.price
+impl Borrow<AskPrice> for AskLevel {
+    fn borrow(&self) -> &AskPrice {
+        &self.price
     }
 }
 
 impl Ord for AskLevel {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.0.price.cmp(&other.0.price)
+        self.price.cmp(&other.price)
     }
 }
 
@@ -80,49 +142,55 @@ impl PartialOrd for AskLevel {
 
 impl PartialEq for AskLevel {
     fn eq(&self, other: &Self) -> bool {
-        self.0.price == other.0.price
+        self.price == other.price
     }
 }
 
 impl Eq for AskLevel {}
 
 #[derive(Debug, Clone)]
-pub struct Storage<L> {
+pub struct Storage<L, P> {
     levels: BTreeSet<L>,
+    _price: PhantomData<P>,
 }
 
-impl<L> OrderBookSide for Storage<L>
+impl<L, P> OrderBookSide for Storage<L, P>
 where
-    L: Ord + From<Level> + Borrow<Level> + Borrow<Price>,
+    L: Ord + Eq + From<Level> + Borrow<P> + LevelView,
+    P: Ord + Eq + From<Price>,
 {
     fn new() -> Self {
         Self {
             levels: BTreeSet::new(),
+            _price: PhantomData,
         }
     }
 
     fn from_levels(levels: Vec<Level>) -> Self {
         Self {
             levels: levels.into_iter().map(L::from).collect(),
+            _price: PhantomData,
         }
     }
 
     fn update_level(&mut self, level: Level) {
-        let is_zero = level.quantity.is_zero();
-        let wrapper = L::from(level);
-        if is_zero {
-            self.levels.remove(&wrapper);
+        let is_cleared = level.quantity.is_zero();
+        let sided_level = L::from(level);
+
+        if is_cleared {
+            self.levels.remove(&sided_level.borrow());
         } else {
-            self.levels.replace(wrapper);
+            self.levels.replace(sided_level);
         }
     }
 
-    fn get_level(&self, price: &Price) -> Option<&Level> {
-        self.levels.get(price).map(|l| l.borrow())
+    fn get_level(&self, price: Price) -> Option<&impl LevelView> {
+        let sided_price = P::from(price);
+        self.levels.get(&sided_price)
     }
 
-    fn best(&self) -> Option<&Level> {
-        self.levels.first().map(|l| l.borrow())
+    fn best(&self) -> Option<&impl LevelView> {
+        self.levels.first()
     }
 
     fn len(&self) -> usize {
@@ -130,6 +198,6 @@ where
     }
 }
 
-type BidStorage = Storage<BidLevel>;
-type AskStorage = Storage<AskLevel>;
+type BidStorage = Storage<BidLevel, BidPrice>;
+type AskStorage = Storage<AskLevel, AskPrice>;
 pub type BTreeBook = DefaultOrderBook<BidStorage, AskStorage>;
