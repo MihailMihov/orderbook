@@ -175,12 +175,13 @@ where
     }
 
     fn update_level(&mut self, level: Level) {
-        let sided_level = L::from(level.clone());
+        let is_cleared = level.quantity.is_zero();
+        let sided_level = L::from(level);
 
         for i in (0..self.levels.len()).rev() {
             match self.levels[i].cmp(&sided_level) {
                 Ordering::Equal => {
-                    if level.quantity.is_zero() {
+                    if is_cleared {
                         self.levels.remove(i);
                     } else {
                         self.levels[i] = sided_level;
@@ -189,7 +190,7 @@ where
                     return;
                 }
                 Ordering::Less => {
-                    if !level.quantity.is_zero() {
+                    if !is_cleared {
                         self.levels.insert(i + 1, sided_level);
                     }
 
@@ -199,7 +200,7 @@ where
             }
         }
 
-        if !level.quantity.is_zero() {
+        if !is_cleared {
             self.levels.insert(0, sided_level);
         }
     }
