@@ -136,11 +136,14 @@ parameters:
 ## Benchmarks
 
 Benchmarking is done for the different storage implementations in the
-`orderbook` crate. They can be run with `cargo run --package orderbook bench`,
+`orderbook` crate. They can be run with `cargo run bench --package orderbook`,
 which uses the `bench` build profile defined in the root `Cargo.toml`.
 Benchmarks rely on `criterion.rs`, which uses statistical method to detect
 whether a change in performance is real or noise and it creates plots which can
 be viewed by running `xdg-open target/criterion/report/index.html`.
+Additionally `cargo-criterion` and `criterion-table` are used to generate
+Markdown tables with the benchmark results. Those results can be viewed in
+[BENCHMARKS.md](./BENCHMARKS.md).
 
 ## Tests
 
