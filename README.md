@@ -47,8 +47,12 @@ The storage of the order book is implemented in the `orderbook` crate and all st
 pub trait OrderBook: Clone {
     fn from_snapshot(snapshot: DepthSnapshot) -> Self;
     fn apply_update(&mut self, update: DepthUpdate);
-    fn best_bid(&self) -> Option<&Level>;
-    fn best_ask(&self) -> Option<&Level>;
+    fn get_bid_level(&self, price: Price) -> Option<&impl LevelView>;
+    fn get_ask_level(&self, price: Price) -> Option<&impl LevelView>;
+    fn best_bid(&self) -> Option<&impl LevelView>;
+    fn best_ask(&self) -> Option<&impl LevelView>;
+    fn bids_len(&self) -> usize;
+    fn asks_len(&self) -> usize;
 }
 ```
 `DepthSnapshot` and `DepthUpdate` are sub-types, including only the `bids` and
@@ -57,8 +61,11 @@ Binance WebSockets Diff. Depth Stream respectively. All validation of
 timestamps and handling of missed updates is done by the `binance` crate and
 the order book isn't concerned with any time information, in order to be kept
 as minimal as possible.
+`LevelView` is a trait, which lets users get the price and quantity from the
+returned level. Internally the order book uses different types for bid and ask
+levels, so this trait unifies them.
 
-The currently available implementations are:
+The currently available storage implementations are:
 - `BTreeBook`, based on `std::collections::BTreeSet`, which naturally supports
   an ordering of the bid/ask levels. It is a very stable and predictable
   implementation, because reads/inserts/updates/removals are all bounded by
@@ -66,11 +73,10 @@ The currently available implementations are:
   any low-latency applications, because they have very poor cache locality.
 - `VecBook`, based on `std::Vec`, where bids/asks are stored in order of worst
   to best, and searching is done using binary search (in `O(logn)` time).
-  Because in practice most reads/updates/inserts happen around the middle of
-  the book (best bid/best ask) having the best levels at the end means that
-  inserts/removals require `O(n)` complexity, because all remaining levels need
-  to be shifted, but given the assumption that most updates are around the best
-  levels, this can be overlooked, to some extent.
+  Updates, inserts and removals require `O(n)` complexity, but because in
+  practice most reads/updates/inserts happen around the middle of the book
+  (best bid/best ask) having the best levels at the end means that we can
+  update, insert and remove around the end very fast.
 - `VecLinearBook`, which is just like `VecBook`, but instead of using binary
   search it uses a simple linear search, because binary search also has quite
   poor cache locality and branch predictors really struggle with binary
@@ -146,6 +152,9 @@ Markdown tables with the benchmark results. Those results can be viewed in
 [BENCHMARKS.md](./BENCHMARKS.md).
 
 ## Tests
+
+Testing is performed for the different storage implementations in the
+`orderbook` crate. They can be run with `cargo test --package orderbook`.
 
 ## References
 
