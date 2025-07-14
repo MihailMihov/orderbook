@@ -93,12 +93,14 @@ where
     }
 
     fn update_level(&mut self, level: Level) {
+        let sided_level = L::from(level.clone());
+
         let idx = self
             .levels
             .iter()
             .enumerate()
             .rev()
-            .find(|&(_, l)| l.borrow().price <= level.price);
+            .find(|&(_, l)| l <= &sided_level);
 
         match idx {
             Some((pos, l)) => {
@@ -122,6 +124,7 @@ where
         self.levels
             .iter()
             .rev()
+            .take_while(|l| (*l).borrow().price >= *price)
             .find(|l| (*l).borrow().price == *price)
             .map(|l| l.borrow())
     }
