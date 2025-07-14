@@ -2,6 +2,7 @@
 
 ## Table of Contents
 
+- [Overview](#overview)
 - [Benchmark Results](#benchmark-results)
     - [bench_from_snapshot](#bench_from_snapshot)
     - [bench_apply_update](#bench_apply_update)
@@ -12,61 +13,102 @@
     - [bench_best_bid](#bench_best_bid)
     - [bench_best_ask](#bench_best_ask)
 
+## Overview
+
+This is a benchmark comparison report of the different storage backends in the
+`orderbook` crate. In most benchmarks an order book with 5'000 orders on each
+side is used, as that is the depth limit of Binance's snapshot API and the size
+grows very slowly as the mid price moves. It might be good to run the order
+book for a few days and see how big it usally grows and consider adding
+benchmarks with a size like 50'000, but in order to keep the bench suite fast,
+for now only 5'000 is used.
+
 ## Benchmark Results
 
 ### bench_from_snapshot
 
+This benchmark measures the time taken to create a new order book from a
+snapshot with 500, 5'000 or 50'000 orders on each side.
+
 |             | `btree`                   | `vec`                            | `vec_linear`                      |
 |:------------|:--------------------------|:---------------------------------|:--------------------------------- |
-| **`500`**   | `12.35 us` (✅ **1.00x**)  | `4.29 us` (🚀 **2.88x faster**)   | `4.52 us` (🚀 **2.73x faster**)    |
-| **`5000`**  | `114.65 us` (✅ **1.00x**) | `43.11 us` (🚀 **2.66x faster**)  | `44.16 us` (🚀 **2.60x faster**)   |
-| **`50000`** | `1.17 ms` (✅ **1.00x**)   | `434.61 us` (🚀 **2.68x faster**) | `462.51 us` (🚀 **2.52x faster**)  |
+| **`500`**   | `12.38 us` (✅ **1.00x**)  | `4.24 us` (🚀 **2.92x faster**)   | `4.24 us` (🚀 **2.92x faster**)    |
+| **`5000`**  | `109.03 us` (✅ **1.00x**) | `42.84 us` (🚀 **2.55x faster**)  | `42.82 us` (🚀 **2.55x faster**)   |
+| **`50000`** | `1.16 ms` (✅ **1.00x**)   | `432.23 us` (🚀 **2.69x faster**) | `432.30 us` (🚀 **2.69x faster**)  |
 
 ### bench_apply_update
 
+This benchmark measures the time taken to apply an update to an already
+existing order book with 5'000 orders on each side. The benchmarked update
+sizes are with 1, 5, 20, 100 or 500 orders on both the bid and ask sides.
+
 |           | `btree`                  | `vec`                            | `vec_linear`                      |
 |:----------|:-------------------------|:---------------------------------|:--------------------------------- |
-| **`1`**   | `36.86 us` (✅ **1.00x**) | `26.54 us` (✅ **1.39x faster**)  | `17.10 us` (🚀 **2.16x faster**)   |
-| **`5`**   | `37.06 us` (✅ **1.00x**) | `30.20 us` (✅ **1.23x faster**)  | `16.72 us` (🚀 **2.22x faster**)   |
-| **`20`**  | `39.29 us` (✅ **1.00x**) | `52.51 us` (❌ *1.34x slower*)    | `20.27 us` (🚀 **1.94x faster**)   |
-| **`100`** | `50.40 us` (✅ **1.00x**) | `173.36 us` (❌ *3.44x slower*)   | `49.98 us` (✅ **1.01x faster**)   |
-| **`500`** | `91.05 us` (✅ **1.00x**) | `788.72 us` (❌ *8.66x slower*)   | `770.09 us` (❌ *8.46x slower*)    |
+| **`1`**   | `34.70 us` (✅ **1.00x**) | `23.75 us` (✅ **1.46x faster**)  | `16.14 us` (🚀 **2.15x faster**)   |
+| **`5`**   | `35.70 us` (✅ **1.00x**) | `30.88 us` (✅ **1.16x faster**)  | `16.27 us` (🚀 **2.19x faster**)   |
+| **`20`**  | `36.43 us` (✅ **1.00x**) | `51.60 us` (❌ *1.42x slower*)    | `17.48 us` (🚀 **2.08x faster**)   |
+| **`100`** | `43.62 us` (✅ **1.00x**) | `173.70 us` (❌ *3.98x slower*)   | `46.48 us` (✅ **1.07x slower**)   |
+| **`500`** | `87.99 us` (✅ **1.00x**) | `781.20 us` (❌ *8.88x slower*)   | `762.68 us` (❌ *8.67x slower*)    |
 
 ### bench_insert_best_bid
 
+This benchmark measures the time taken to insert a new best bid into an already
+existing order book with 5'000 orders on each side.
+
 |        | `btree`                  | `vec`                          | `vec_linear`                        |
 |:-------|:-------------------------|:-------------------------------|:----------------------------------- |
-|        | `32.10 us` (✅ **1.00x**) | `4.02 us` (🚀 **7.98x faster**) | `116.45 ns` (🚀 **275.63x faster**)  |
+|        | `30.54 us` (✅ **1.00x**) | `4.27 us` (🚀 **7.15x faster**) | `112.47 ns` (🚀 **271.54x faster**)  |
 
 ### bench_insert_best_ask
 
-|        | `btree`                  | `vec`                           | `vec_linear`                     |
-|:-------|:-------------------------|:--------------------------------|:-------------------------------- |
-|        | `41.97 us` (✅ **1.00x**) | `10.52 us` (🚀 **3.99x faster**) | `3.01 us` (🚀 **13.93x faster**)  |
+This benchmark measures the time taken to insert a new best ask into an already
+existing order book with 5'000 orders on each side. It should be the same as
+bench_insert_best_bid, unless different storage backends are used for the
+different sides.
+
+|        | `btree`                  | `vec`                          | `vec_linear`                        |
+|:-------|:-------------------------|:-------------------------------|:----------------------------------- |
+|        | `32.70 us` (✅ **1.00x**) | `5.28 us` (🚀 **6.19x faster**) | `112.08 ns` (🚀 **291.72x faster**)  |
 
 ### bench_clear_best_bid
 
-|        | `btree`                  | `vec`                          | `vec_linear`                    |
-|:-------|:-------------------------|:-------------------------------|:------------------------------- |
-|        | `23.61 us` (✅ **1.00x**) | `5.47 us` (🚀 **4.32x faster**) | `5.31 us` (🚀 **4.45x faster**)  |
+This benchmark measures the time taken to clear the best bid from an already
+existing order book with 5'000 orders on each side.
+
+|        | `btree`                  | `vec`                             | `vec_linear`                        |
+|:-------|:-------------------------|:----------------------------------|:----------------------------------- |
+|        | `21.83 us` (✅ **1.00x**) | `226.74 ns` (🚀 **96.26x faster**) | `114.93 ns` (🚀 **189.90x faster**)  |
 
 ### bench_clear_best_ask
 
-|        | `btree`                  | `vec`                          | `vec_linear`                    |
-|:-------|:-------------------------|:-------------------------------|:------------------------------- |
-|        | `26.28 us` (✅ **1.00x**) | `5.41 us` (🚀 **4.86x faster**) | `5.33 us` (🚀 **4.93x faster**)  |
+This benchmark measures the time taken to clear the best ask from an already
+existing order book with 5'000 orders on each side. It should be the same as
+bench_clear_best_bid, unless different storage backends are used for the
+different sides.
+
+|        | `btree`                  | `vec`                              | `vec_linear`                        |
+|:-------|:-------------------------|:-----------------------------------|:----------------------------------- |
+|        | `23.58 us` (✅ **1.00x**) | `224.60 ns` (🚀 **104.98x faster**) | `117.68 ns` (🚀 **200.36x faster**)  |
 
 ### bench_best_bid
 
+This benchmark measures the time taken to retrieve the best bid from an already
+existing order book with 5'000 orders on each side.
+
 |        | `btree`                 | `vec`                          | `vec_linear`                    |
 |:-------|:------------------------|:-------------------------------|:------------------------------- |
-|        | `1.21 ns` (✅ **1.00x**) | `0.47 ns` (🚀 **2.56x faster**) | `0.47 ns` (🚀 **2.56x faster**)  |
+|        | `1.20 ns` (✅ **1.00x**) | `0.47 ns` (🚀 **2.54x faster**) | `0.47 ns` (🚀 **2.54x faster**)  |
 
 ### bench_best_ask
 
+This benchmark measures the time taken to retrieve the best ask from an already
+existing order book with 5'000 orders on each side. It should be the same as
+bench_best_bid, unless different storage backends are used for the different
+sides.
+
 |        | `btree`                 | `vec`                          | `vec_linear`                    |
 |:-------|:------------------------|:-------------------------------|:------------------------------- |
-|        | `1.21 ns` (✅ **1.00x**) | `0.47 ns` (🚀 **2.56x faster**) | `0.47 ns` (🚀 **2.56x faster**)  |
+|        | `1.24 ns` (✅ **1.00x**) | `0.47 ns` (🚀 **2.61x faster**) | `0.47 ns` (🚀 **2.61x faster**)  |
 
 ---
 Made with [criterion-table](https://github.com/nu11ptr/criterion-table)

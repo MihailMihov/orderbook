@@ -1,0 +1,58 @@
+[top_comments]
+Overview = """
+This is a benchmark comparison report of the different storage backends in the
+`orderbook` crate. In most benchmarks an order book with 5'000 orders on each
+side is used, as that is the depth limit of Binance's snapshot API and the size
+grows very slowly as the mid price moves. It might be good to run the order
+book for a few days and see how big it usally grows and consider adding
+benchmarks with a size like 50'000, but in order to keep the bench suite fast,
+for now only 5'000 is used.
+"""
+
+[table_comments]
+bench_from_snapshot = """
+This benchmark measures the time taken to create a new order book from a
+snapshot with 500, 5'000 or 50'000 orders on each side.
+"""
+
+bench_apply_update = """
+This benchmark measures the time taken to apply an update to an already
+existing order book with 5'000 orders on each side. The benchmarked update
+sizes are with 1, 5, 20, 100 or 500 orders on both the bid and ask sides.
+"""
+
+bench_insert_best_bid = """
+This benchmark measures the time taken to insert a new best bid into an already
+existing order book with 5'000 orders on each side.
+"""
+
+bench_insert_best_ask = """
+This benchmark measures the time taken to insert a new best ask into an already
+existing order book with 5'000 orders on each side. It should be the same as
+bench_insert_best_bid, unless different storage backends are used for the
+different sides.
+"""
+
+bench_clear_best_bid = """
+This benchmark measures the time taken to clear the best bid from an already
+existing order book with 5'000 orders on each side.
+"""
+
+bench_clear_best_ask = """
+This benchmark measures the time taken to clear the best ask from an already
+existing order book with 5'000 orders on each side. It should be the same as
+bench_clear_best_bid, unless different storage backends are used for the
+different sides.
+"""
+
+bench_best_bid = """
+This benchmark measures the time taken to retrieve the best bid from an already
+existing order book with 5'000 orders on each side.
+"""
+
+bench_best_ask = """
+This benchmark measures the time taken to retrieve the best ask from an already
+existing order book with 5'000 orders on each side. It should be the same as
+bench_best_bid, unless different storage backends are used for the different
+sides.
+"""
