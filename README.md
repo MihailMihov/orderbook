@@ -124,7 +124,23 @@ in the Binance docs.
 
 ## Capture
 
+The `capture` crate is a binary utility that can be used for recording the
+market data from the stream of the `binance` crate. It requires the following
+parameters:
+- `--symbol` to specify for which symbol to capture data.
+- `--output` to specify the output file name, where to store the JSON data
+  received.
+- `--count` to specify the count of depth updates to capture after the first
+  usable snapshot is received.
+
 ## Benchmarks
+
+Benchmarking is done for the different storage implementations in the
+`orderbook` crate. They can be run with `cargo run --package orderbook bench`,
+which uses the `bench` build profile defined in the root `Cargo.toml`.
+Benchmarks rely on `criterion.rs`, which uses statistical method to detect
+whether a change in performance is real or noise and it creates plots which can
+be viewed by running `xdg-open target/criterion/report/index.html`.
 
 ## Tests
 
