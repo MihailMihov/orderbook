@@ -6,7 +6,7 @@ use orderbook::book::OrderBook;
 use orderbook::btree::BTreeBook;
 use orderbook::vec::VecBook;
 use orderbook::vec_linear::VecLinearBook;
-use rand::{Rng, SeedableRng, rngs::StdRng, seq::IteratorRandom};
+use rand::{Rng, SeedableRng, rngs::StdRng};
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
 use std::hint::black_box;
@@ -171,7 +171,7 @@ fn bench_clear_best_ask<B: OrderBook, M: Measurement>(
         bids: vec![],
         asks: vec![Level {
             price: book.best_ask().unwrap().price,
-            quantity: dec!(1),
+            quantity: dec!(0),
         }],
     };
 
