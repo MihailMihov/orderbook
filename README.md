@@ -9,6 +9,7 @@ their REST API + WebSocket Streams.
 
 ### Quick links
 
+* [Overview](#overview)
 * [Quick start](#quick-start)
 * [Configuration](#configuration)
 * [Storage](#storage)
@@ -16,8 +17,21 @@ their REST API + WebSocket Streams.
 * [Capture](#capture)
 * [Benchmarks](#benchmarks)
 * [Tests](#tests)
-* [References](#references)
 * [Further work](#further-work)
+
+## Design choices
+
+In order to keep the project maintainable the networking parts, currently only
+to Binance, and the order book storage implementations are split in their own
+crates and don't depend on each other in any way. This allows easier
+performance profiling and better abstraction. The main architecture is based on
+multiple connectors to exchanges, currently only Binance, exposing streams of
+their market data types, while the order book storage exposes a trait satisfied
+by all order book implementations. The `app` crate orchestrates the conversions
+of types from the exchanges' formats to that of the order book storage and
+passes the messages over. The order book contains implementations of the
+storage of a side of an order book, so that they can be mixed, if market data
+differs a lot for both sides.
 
 ## Quick start
 
@@ -77,11 +91,14 @@ The currently available storage implementations are:
   practice most reads/updates/inserts happen around the middle of the book
   (best bid/best ask) having the best levels at the end means that we can
   update, insert and remove around the end very fast.
-- `VecLinearBook`, which is just like `VecBook`, but instead of using binary
-  search it uses a simple linear search, because binary search also has quite
-  poor cache locality and branch predictors really struggle with binary
-  search's branching instructions. In addition modern SIMD instructions make
-  linear searching quite fast.
+- `VecLinearBook`, which is just like `VecBook`, but because binary search has
+  very poor cache locality and can't be pipelined, because of
+  branch-mispredictions, it is replaced by a simple reversed linear search. The
+  justification for the reversion is that because the best levels are at the
+  back, in most cases we only need to search for a few steps. In addition
+  modern SIMD instructions make linear searching even faster. This
+  implmentation is mostly based on a
+  [talk](www.youtube.com/watch?v=sX2nF1fW7kI) by David Gross at CppCon 2024.
 
 ## Binance
 
@@ -137,7 +154,7 @@ parameters:
 - `--output` to specify the output file name, where to store the JSON data
   received.
 - `--count` to specify the count of depth updates to capture after the first
-  usable snapshot is received.
+  usable depth snapshot is received.
 
 ## Benchmarks
 
@@ -151,11 +168,41 @@ Additionally `cargo-criterion` and `criterion-table` are used to generate
 Markdown tables with the benchmark results. Those results can be viewed in
 [BENCHMARKS.md](./BENCHMARKS.md).
 
+There is also a `perf` profile defined in the Cargo workspace for profiling
+purposes. It includes extra debug information that makes the profiling reports
+usable. It can be used with the Linux `perf` utility like so:
+1. `perf record -g -F 999 cargo bench --package orderbook --profile perf`
+2. `perf script -F +pid > report.perf`
+The resulting `report.perf` file can be opened in a profiler that supports the
+perf format, like [Firefox Profiler](https://profiler.firefox.com/).
+
 ## Tests
 
 Testing is performed for the different storage implementations in the
 `orderbook` crate. They can be run with `cargo test --package orderbook`.
 
-## References
-
 ## Further work
+
+- Currently benchmarking sometimes produces very different results for the
+  insertions with the `Vec` backends, because allocations are handled by the
+  standard system allocator. Using a custom allocator, with something like
+  hugepages, or using an arena-based allocator, like from the `slab` crate,
+  could help here. In practice `Vec` grows with a doubling strategy (except the
+  jump from 0 to 4), and for an order book initialized with 5'000 orders, with
+  just 4-5 allocations it's capacity would grow to over 100'000 orders per
+  side, which while possible would happend over a very long period of time,
+  where the few (possibly) slow ticks of data would be negligible. Still this
+  is something that can be looked into.
+
+- Other storage backends, e.g. based on skiplists, could also perform well and
+  should be tested too.
+
+- For a production system measuring the time from a packet reaching our NIC to
+  the moment that the update is in the order book is the most useful latency
+  metric. This would also reveal potential bottlenecks in the Binance exchange
+  connector part of the project, where likely very big improvements could be
+  made, but such profiling often relies on having special low-latency NICs,
+  e.g. Solarflare, that contain userspace utilities to extract statistics from
+  them, which makes such latency measurements possible. Still it might be
+  possible to find a way to hook early into the websocket message receiver and
+  try to measure from there.
